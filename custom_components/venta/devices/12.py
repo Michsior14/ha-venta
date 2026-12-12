@@ -440,7 +440,7 @@ async def async_setup_select(
                     entity_category=EntityCategory.CONFIG,
                     value_func=lambda data: (
                         str(data.action.get("Timer"))
-                        if data.action.get("Timer")
+                        if data.action.get("Timer") is not None
                         else None
                     ),
                     action_func=lambda option: {"Action": {"Timer": int(option)}},
