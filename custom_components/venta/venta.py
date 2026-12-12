@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from enum import Enum
 from json import JSONDecodeError
+from time import monotonic
 
 from aiohttp import ClientConnectionError, ClientError, ClientSession
 from homeassistant.core import HomeAssistant
@@ -21,6 +22,9 @@ from .venta_strategy import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+STALE_DATA_TIMEOUT = 300
+STALE_DATA_POLLS = 3
 
 
 class VentaDeviceNotReadyError(Exception):
@@ -280,22 +284,44 @@ class VentaDataUpdateCoordinator(DataUpdateCoordinator[VentaData]):
         )
         self.api = api
         self.data = VentaData()
+        self._last_update = monotonic()
 
     async def _async_update_data(self) -> VentaData:
         """Update data via library."""
         _LOGGER.debug("Polling Venta device: %s", self.api.device.host)
         try:
             data = await self.api.async_update()
-            if data.is_empty:
-                _LOGGER.debug("Venta device: %s not updated", self.api.device.host)
-            else:
-                self.data = data
-            return self.data
         except ClientConnectionError as error:
             _LOGGER.warning(
                 "Connection failed for %s", self.api.device.host, exc_info=error
             )
             raise UpdateFailed(error) from error
+        except JSONDecodeError as error:
+            _LOGGER.debug("Malformed response from %s: %s", self.api.device.host, error)
+            data = VentaData(is_empty=True)
+
+        if not data.is_empty:
+            self.data = data
+            self._last_update = monotonic()
+            return self.data
+
+        # Some devices sporadically reply with an empty body, so keep the
+        # last data for a while before reporting the device as unavailable
+        if monotonic() - self._last_update > self._stale_data_timeout:
+            raise UpdateFailed(
+                f"No data from {self.api.device.host} for "
+                f"{self._stale_data_timeout:.0f} seconds"
+            )
+        _LOGGER.debug("Venta device: %s not updated", self.api.device.host)
+        return self.data
+
+    @property
+    def _stale_data_timeout(self) -> float:
+        """Return how long the last data is kept without a good response."""
+        return max(
+            STALE_DATA_TIMEOUT,
+            STALE_DATA_POLLS * self.api.device.update_interval.total_seconds(),
+        )
 
     @property
     def device_info(self) -> DeviceInfo:
