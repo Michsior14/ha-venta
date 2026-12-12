@@ -58,7 +58,7 @@
           "0": "Nessun valore",
           "1": "Giallo",
           "2": "Rosso",
-          "3": "OK",
+          "3": "Ok",
           "4": "Traboccare"
         }
       },
@@ -228,7 +228,7 @@
         }
       },
       "timer": {
-        "name": "Timer di spegnimento",
+        "name": "Tempo di chiusura",
         "state": {
           "0": "Timer di spegnimento",
           "1": "Spegnimento in 1 ora",
