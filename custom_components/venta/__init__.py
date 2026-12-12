@@ -110,20 +110,23 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.debug("Migrating from version %s", entry.version)
 
     if entry.version == ConfigVersion.V1:
-        new = {**entry.data, CONF_API_VERSION: VentaApiVersion.V2.value}
-        entry.version = ConfigVersion.V2
-        hass.config_entries.async_update_entry(entry, data=new)
+        hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_API_VERSION: VentaApiVersion.V2.value},
+            version=ConfigVersion.V2,
+        )
     if entry.version == ConfigVersion.V2:
-        entry.version = ConfigVersion.V3
-        hass.config_entries.async_update_entry(entry)
+        hass.config_entries.async_update_entry(entry, version=ConfigVersion.V3)
     if entry.version == ConfigVersion.V3:
         api_version = entry.data[CONF_API_VERSION]
         api_definition = [
             api for api in API_DEFINITIONS if api.version.value == api_version
         ][0]
-        new = {**entry.data, CONF_API_DEFINITION_ID: api_definition.id}
-        entry.version = ConfigVersion.V4
-        hass.config_entries.async_update_entry(entry, data=new)
+        hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_API_DEFINITION_ID: api_definition.id},
+            version=ConfigVersion.V4,
+        )
 
     _LOGGER.debug("Migration to version %s successful", entry.version)
 

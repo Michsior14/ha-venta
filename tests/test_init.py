@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiohttp import ClientConnectionError
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_API_VERSION,
     CONF_HOST,
@@ -25,6 +27,7 @@ from custom_components.venta import (
 )
 from custom_components.venta.config_flow import ConfigVersion
 from custom_components.venta.const import CONF_API_DEFINITION_ID
+from custom_components.venta.venta import VentaApiVersion
 
 
 class TestVentaApiSetup:
@@ -204,53 +207,92 @@ class TestAsyncUnloadEntry:
         assert "test_entry" in hass.data["venta"]
 
 
+def _config_entry(version: int, data: dict[str, object]) -> ConfigEntry:
+    """Create a real config entry, which forbids setting attributes directly."""
+    return ConfigEntry(
+        data=data,
+        discovery_keys=MappingProxyType({}),
+        domain="venta",
+        minor_version=1,
+        options={},
+        source="user",
+        subentries_data=None,
+        title="Venta",
+        unique_id=None,
+        version=version,
+    )
+
+
+def _hass_updating_entries() -> MagicMock:
+    """Create a hass whose async_update_entry updates the entry like the real one."""
+    hass = MagicMock()
+
+    def update_entry(
+        entry: ConfigEntry,
+        *,
+        data: dict[str, object] | None = None,
+        version: int | None = None,
+    ) -> bool:
+        if data is not None:
+            object.__setattr__(entry, "data", MappingProxyType(data))
+        if version is not None:
+            object.__setattr__(entry, "version", version)
+        return True
+
+    hass.config_entries.async_update_entry.side_effect = update_entry
+    return hass
+
+
 class TestAsyncMigrateEntry:
     """Tests for async_migrate_entry function."""
 
     async def test_migrate_v1_to_v4(self) -> None:
         """Test migration from V1 to V4."""
-        hass = MagicMock()
-        entry = MagicMock()
-        entry.version = ConfigVersion.V1
-        entry.data = {CONF_HOST: "192.168.1.100"}
-
-        # Simulate async_update_entry updating entry.data
-        def update_entry_side_effect(
-            e: MagicMock, data: dict[str, str] | None = None
-        ) -> None:
-            if data is not None:
-                e.data = data
-
-        hass.config_entries.async_update_entry.side_effect = update_entry_side_effect
+        hass = _hass_updating_entries()
+        entry = _config_entry(ConfigVersion.V1, {CONF_HOST: "192.168.1.100"})
 
         result = await async_migrate_entry(hass, entry)
 
         assert result is True
         assert entry.version == ConfigVersion.V4
+        assert entry.data[CONF_API_VERSION] == VentaApiVersion.V2.value
+        assert entry.data[CONF_API_DEFINITION_ID] == "2/datastructure/datastructure"
+        assert entry.data[CONF_HOST] == "192.168.1.100"
 
     async def test_migrate_v2_to_v4(self) -> None:
         """Test migration from V2 to V4."""
-        hass = MagicMock()
-        entry = MagicMock()
-        entry.version = ConfigVersion.V2
-        entry.data = {CONF_HOST: "192.168.1.100", CONF_API_VERSION: 2}
+        hass = _hass_updating_entries()
+        entry = _config_entry(
+            ConfigVersion.V2, {CONF_HOST: "192.168.1.100", CONF_API_VERSION: 2}
+        )
 
         result = await async_migrate_entry(hass, entry)
 
         assert result is True
         assert entry.version == ConfigVersion.V4
+        assert entry.data[CONF_API_DEFINITION_ID] == "2/datastructure/datastructure"
 
     async def test_migrate_v3_to_v4(self) -> None:
         """Test migration from V3 to V4."""
-        hass = MagicMock()
-        entry = MagicMock()
-        entry.version = ConfigVersion.V3
-        entry.data = {CONF_HOST: "192.168.1.100", CONF_API_VERSION: 2}
+        hass = _hass_updating_entries()
+        entry = _config_entry(
+            ConfigVersion.V3, {CONF_HOST: "192.168.1.100", CONF_API_VERSION: 0}
+        )
 
         result = await async_migrate_entry(hass, entry)
 
         assert result is True
         assert entry.version == ConfigVersion.V4
+        assert entry.data[CONF_API_DEFINITION_ID] == "0/Complete/Action"
+
+    async def test_current_version_is_untouched(self) -> None:
+        """Test an up to date entry is not changed."""
+        hass = _hass_updating_entries()
+        entry = _config_entry(ConfigVersion.V4, {CONF_HOST: "192.168.1.100"})
+
+        assert await async_migrate_entry(hass, entry) is True
+
+        hass.config_entries.async_update_entry.assert_not_called()
 
 
 class TestAsyncUpdateOptions:
