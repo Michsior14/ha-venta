@@ -104,7 +104,11 @@ Contributions are welcome!
 
 ### Translations
 
-Help translate the integration into more languages! We use [Lokalise](https://app.lokalise.com/public/2728010065b52d190d6247.58782749/) for translation management. Feel free to contribute there.
+Help translate the integration into more languages! Translations are managed on [Weblate](https://hosted.weblate.org/engage/ha-venta/), feel free to contribute there.
+
+[![Translation status](https://hosted.weblate.org/widget/ha-venta/svg-badge.svg)](https://hosted.weblate.org/engage/ha-venta/)
+
+English texts live in `custom_components/venta/translations/en.json` and have to be mirrored in `custom_components/venta/strings.json` (a test checks both files are identical).
 
 ## Disclaimer
 

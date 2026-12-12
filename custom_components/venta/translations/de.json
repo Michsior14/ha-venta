@@ -155,9 +155,6 @@
       "toluene": {
         "name": "Toluol"
       },
-      "hepa_filter_lifetime": {
-        "name": "Lebensdauer des HEPA-Filters"
-      },
       "hepa_filter_time_to_replace": {
         "name": "HEPA-Filter wechseln in"
       }

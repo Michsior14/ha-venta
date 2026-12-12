@@ -12,8 +12,8 @@
       "user": {
         "data": {
           "host": "Host",
-          "api_version": "API version (keep auto if unsure)",
-          "scan_interval": "Update interval (seconds)"
+          "scan_interval": "Update interval (seconds)",
+          "api_version": "API version (keep auto if unsure)"
         }
       }
     }
@@ -27,16 +27,6 @@
       }
     }
   },
-  "selector": {
-    "api_version": {
-      "options": {
-        "auto": "Auto discovery",
-        "0": "v0",
-        "2": "V2",
-        "3": "v3"
-      }
-    }
-  },
   "entity": {
     "humidifier": {
       "humidifier": {
@@ -46,22 +36,19 @@
             "state": {
               "sleep": "Sleep",
               "auto": "Auto",
-              "boost": "Boost",
-              "level_0": "None",
               "level_1": "Level 1",
               "level_2": "Level 2",
               "level_3": "Level 3",
               "level_4": "Level 4",
-              "level_5": "Level 5"
+              "level_5": "Level 5",
+              "boost": "Boost",
+              "level_0": "None"
             }
           }
         }
       }
     },
     "sensor": {
-      "humidity": {
-        "name": "Humidity"
-      },
       "temperature": {
         "name": "Temperature"
       },
@@ -78,12 +65,6 @@
       "fan_speed": {
         "name": "Fan speed"
       },
-      "fan_2_speed": {
-        "name": "Fan 2 speed"
-      },
-      "timer_time": {
-        "name": "Timer time"
-      },
       "operation_time": {
         "name": "Operation time"
       },
@@ -93,35 +74,11 @@
       "cleaning_time": {
         "name": "Cleaning time"
       },
-      "remaining_cleaning_time": {
-        "name": "Remaining cleaning time"
-      },
-      "uvc_lap_on_time": {
-        "name": "UVC lamp on time"
-      },
-      "uvc_lap_off_time": {
-        "name": "UVC lamp off time"
-      },
       "service_time": {
         "name": "Service time"
       },
       "service_max_time": {
         "name": "Service max time"
-      },
-      "filter_time": {
-        "name": "Filter time"
-      },
-      "disc_ion_time_to_replace": {
-        "name": "Replace ionization disc in"
-      },
-      "time_to_clean": {
-        "name": "Clean machine in"
-      },
-      "time_to_service": {
-        "name": "Service machine in"
-      },
-      "filter_time_to_clean": {
-        "name": "Clean filter in"
       },
       "warnings": {
         "name": "Warnings"
@@ -157,16 +114,46 @@
         "name": "CO2"
       },
       "voc": {
-        "name": "VOC Index"
-      },
-      "toluene": {
-        "name": "Toluene"
+        "name": "VOCs"
       },
       "hcho": {
         "name": "Formaldehyde"
       },
-      "hepa_filter_lifetime": {
-        "name": "HEPA filter lifetime"
+      "disc_ion_time_to_replace": {
+        "name": "Replace ionization disc in"
+      },
+      "time_to_clean": {
+        "name": "Clean machine in"
+      },
+      "time_to_service": {
+        "name": "Service machine in"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "filter_time": {
+        "name": "Filter time"
+      },
+      "filter_time_to_clean": {
+        "name": "Clean filter in"
+      },
+      "fan_2_speed": {
+        "name": "Fan 2 speed"
+      },
+      "timer_time": {
+        "name": "Timer time"
+      },
+      "remaining_cleaning_time": {
+        "name": "Remaining cleaning time"
+      },
+      "uvc_lap_on_time": {
+        "name": "UVC lamp on time"
+      },
+      "uvc_lap_off_time": {
+        "name": "UVC lamp off time"
+      },
+      "toluene": {
+        "name": "Toluene"
       },
       "hepa_filter_time_to_replace": {
         "name": "Replace HEPA filter in"
@@ -175,9 +162,6 @@
     "binary_sensor": {
       "needs_refill": {
         "name": "Needs refill"
-      },
-      "needs_refill_soon": {
-        "name": "Needs refill soon"
       },
       "needs_service": {
         "name": "Needs service"
@@ -191,6 +175,12 @@
       "needs_filter_cleaning": {
         "name": "Needs filter cleaning"
       },
+      "clean_mode": {
+        "name": "Clean mode"
+      },
+      "needs_refill_soon": {
+        "name": "Needs refill soon"
+      },
       "needs_water_inlet_check": {
         "name": "Check water inlet"
       },
@@ -202,9 +192,6 @@
       },
       "door_open": {
         "name": "Door open"
-      },
-      "clean_mode": {
-        "name": "Clean mode"
       },
       "box_open": {
         "name": "Box open"
@@ -258,6 +245,16 @@
       },
       "child_lock": {
         "name": "Child lock"
+      }
+    }
+  },
+  "selector": {
+    "api_version": {
+      "options": {
+        "auto": "Auto discovery",
+        "0": "v0",
+        "2": "V2",
+        "3": "v3"
       }
     }
   }

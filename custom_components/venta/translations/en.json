@@ -155,9 +155,6 @@
       "toluene": {
         "name": "Toluene"
       },
-      "hepa_filter_lifetime": {
-        "name": "HEPA filter lifetime"
-      },
       "hepa_filter_time_to_replace": {
         "name": "Replace HEPA filter in"
       }

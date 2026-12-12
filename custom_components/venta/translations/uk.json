@@ -154,9 +154,6 @@
       },
       "toluene": {
         "name": "Толуол"
-      },
-      "hepa_filter_lifetime": {
-        "name": "Термін служби фільтра HEPA"
       }
     },
     "binary_sensor": {

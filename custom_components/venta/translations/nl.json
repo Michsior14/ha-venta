@@ -154,9 +154,6 @@
       },
       "toluene": {
         "name": "Tolueen"
-      },
-      "hepa_filter_lifetime": {
-        "name": "Levensduur HEPA-filter"
       }
     },
     "binary_sensor": {
