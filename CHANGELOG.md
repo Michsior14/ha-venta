@@ -1,3 +1,14 @@
+## [0.11.6](https://github.com/Michsior14/ha-venta/compare/v0.11.5...v0.11.6) (2026-12-12)
+
+
+### Bug Fixes
+
+* correct AH902 and AP902 maintenance countdowns ([5ff6798](https://github.com/Michsior14/ha-venta/commit/5ff6798143adab4f6b55f4a4e28ebb444b879470)), closes [#84](https://github.com/Michsior14/ha-venta/issues/84)
+* handle malformed, empty and partial device responses ([2729bc1](https://github.com/Michsior14/ha-venta/commit/2729bc1592ae72887590dc4399d11e7303baa470))
+* improve german maintenance translations ([c743277](https://github.com/Michsior14/ha-venta/commit/c743277baa9ecf7fbaa3d7ba1105df09465ab00f)), closes [#85](https://github.com/Michsior14/ha-venta/issues/85)
+* mark device unavailable after prolonged silence ([d429447](https://github.com/Michsior14/ha-venta/commit/d42944725e464fab1722a2b7d853c784368f6461)), closes [#44](https://github.com/Michsior14/ha-venta/issues/44)
+* migrate old config entries on current home assistant ([4ded4a0](https://github.com/Michsior14/ha-venta/commit/4ded4a0a4f01b0165239ba083c01cc498130d96f))
+
 ## [0.11.5](https://github.com/Michsior14/ha-venta/compare/v0.11.4...v0.11.5) (2026-02-05)
 
 
@@ -26,11 +37,4 @@
 ### Bug Fixes
 
 * **LWxx:** resolution time for days sensors ([#74](https://github.com/Michsior14/ha-venta/issues/74)) ([570e8de](https://github.com/Michsior14/ha-venta/commit/570e8de534c75ca0355a5fba520dbcb96dace5da)), closes [#70](https://github.com/Michsior14/ha-venta/issues/70)
-
-## [0.11.1](https://github.com/Michsior14/ha-venta/compare/v0.11.0...v0.11.1) (2024-12-02)
-
-
-### Bug Fixes
-
-* **AS150:** missing CO2 reports ([#72](https://github.com/Michsior14/ha-venta/issues/72)) ([8c6b936](https://github.com/Michsior14/ha-venta/commit/8c6b93688828faf1a671233dd6c0a25c2a21b23d)), closes [#71](https://github.com/Michsior14/ha-venta/issues/71)
 
