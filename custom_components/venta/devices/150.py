@@ -5,10 +5,9 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
     ATTR_TEMPERATURE,
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
-    CONCENTRATION_PARTS_PER_BILLION,
-    CONCENTRATION_PARTS_PER_MILLION,
     PERCENTAGE,
+    UnitOfDensity,
+    UnitOfRatio,
     UnitOfTemperature,
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -80,7 +79,7 @@ async def async_setup_sensor(
             key=ATTR_CO2,
             translation_key=ATTR_CO2,
             device_class=SensorDeviceClass.CO2,
-            native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
+            native_unit_of_measurement=UnitOfRatio.PARTS_PER_MILLION,
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: skip_zeros(
                 coordinator.data.measure.get("Co2")
@@ -105,7 +104,7 @@ async def async_setup_sensor(
         VentaSensorEntityDescription(
             key=ATTR_HCHO,
             translation_key=ATTR_HCHO,
-            native_unit_of_measurement=CONCENTRATION_PARTS_PER_BILLION,
+            native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: skip_zeros(
                 coordinator.data.measure.get("Hcho")
@@ -115,7 +114,7 @@ async def async_setup_sensor(
             key=ATTR_PM_1_0,
             translation_key=ATTR_PM_1_0,
             device_class=SensorDeviceClass.PM1,
-            native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+            native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: (
                 coordinator.data.measure.get("PmCalc1u0")
@@ -126,7 +125,7 @@ async def async_setup_sensor(
             key=ATTR_PM_2_5,
             translation_key=ATTR_PM_2_5,
             device_class=SensorDeviceClass.PM25,
-            native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+            native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: (
                 coordinator.data.measure.get("PmCalc2u5")
@@ -137,7 +136,7 @@ async def async_setup_sensor(
             key=ATTR_PM_10,
             translation_key=ATTR_PM_10,
             device_class=SensorDeviceClass.PM10,
-            native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+            native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: (
                 coordinator.data.measure.get("PmCalc10u")

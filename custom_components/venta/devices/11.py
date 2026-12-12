@@ -6,10 +6,10 @@ from homeassistant.components.humidifier.const import MODE_BOOST, MODE_SLEEP
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
     ATTR_TEMPERATURE,
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
     PERCENTAGE,
     REVOLUTIONS_PER_MINUTE,
     EntityCategory,
+    UnitOfDensity,
     UnitOfTime,
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -43,7 +43,7 @@ from ..const import (
     WATER_LEVEL_RED,
     WATER_LEVEL_YELLOW,
 )
-from ..utils import venta_temperature_unit, venta_time_to_minutes
+from ..utils import venta_temperature_unit, venta_time_to_minutes, warning_flag
 from ..venta import VentaDataUpdateCoordinator
 from ..venta_entity import (
     VentaBinarySensor,
@@ -78,7 +78,9 @@ async def async_setup_binary_sensor(
             key=ATTR_NEEDS_FILTER_CLEANING,
             translation_key=ATTR_NEEDS_FILTER_CLEANING,
             icon="mdi:air-filter",
-            value_func=lambda data: data.info.get("Warnings") & FILTER_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), FILTER_WARNING
+            ),
         ),
     ]
     async_add_entities(
@@ -164,7 +166,7 @@ async def async_setup_sensor(
             key=ATTR_PM_2_5,
             translation_key=ATTR_PM_2_5,
             device_class=SensorDeviceClass.PM25,
-            native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+            native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: coordinator.data.measure.get("Dust"),
         ),

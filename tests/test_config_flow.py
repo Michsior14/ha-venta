@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from json import JSONDecodeError
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from aiohttp import ClientError
 from homeassistant.const import (
     CONF_API_VERSION,
@@ -13,11 +15,12 @@ from homeassistant.const import (
     CONF_MAC,
     CONF_SCAN_INTERVAL,
 )
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import AbortFlow, FlowResultType
 
 from custom_components.venta.config_flow import (
     ConfigFlow,
     ConfigVersion,
+    OptionsFlowHandler,
 )
 from custom_components.venta.const import (
     AUTO_API_VERSION,
@@ -29,6 +32,7 @@ from custom_components.venta.venta import (
     VentaApiEndpointDefinition,
     VentaApiVersion,
     VentaApiVersionError,
+    VentaDeviceNotReadyError,
 )
 
 
@@ -254,3 +258,132 @@ class TestConfigFlow:
 # Note: OptionsFlowHandler tests are skipped because newer Home Assistant
 # versions use a property for config_entry that doesn't allow direct assignment.
 # The options flow is tested through integration tests instead.
+
+
+class TestConfigFlowEdgeCases:
+    """Additional config flow tests."""
+
+    async def test_device_without_data(self) -> None:
+        """Test a device that answers without data shows cannot_connect."""
+        flow = ConfigFlow()
+        flow.hass = MagicMock()
+
+        with (
+            patch("custom_components.venta.config_flow.async_get_clientsession"),
+            patch(
+                "custom_components.venta.config_flow.VentaDevice"
+            ) as mock_device_class,
+        ):
+            mock_device = MagicMock()
+            mock_device.detect_api = AsyncMock()
+            mock_device.init = AsyncMock(side_effect=VentaDeviceNotReadyError())
+            mock_device_class.return_value = mock_device
+
+            result = await flow.async_step_user(
+                {
+                    CONF_HOST: "192.168.1.100",
+                    CONF_API_VERSION: AUTO_API_VERSION,
+                    CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+                }
+            )
+
+        assert result["type"] == FlowResultType.FORM
+        assert result["errors"]["base"] == "cannot_connect"
+
+    async def test_malformed_response(self) -> None:
+        """Test a device that answers with non-JSON shows cannot_connect."""
+        flow = ConfigFlow()
+        flow.hass = MagicMock()
+
+        with (
+            patch("custom_components.venta.config_flow.async_get_clientsession"),
+            patch(
+                "custom_components.venta.config_flow.VentaDevice"
+            ) as mock_device_class,
+        ):
+            mock_device = MagicMock()
+            mock_device.detect_api = AsyncMock()
+            mock_device.init = AsyncMock(side_effect=JSONDecodeError("bad", "", 0))
+            mock_device_class.return_value = mock_device
+
+            result = await flow.async_step_user(
+                {
+                    CONF_HOST: "192.168.1.100",
+                    CONF_API_VERSION: AUTO_API_VERSION,
+                    CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+                }
+            )
+
+        assert result["errors"]["base"] == "cannot_connect"
+
+    async def test_long_scan_interval_is_stored_in_seconds(self) -> None:
+        """Test an interval of a day or more is not truncated."""
+        flow = ConfigFlow()
+        flow.hass = MagicMock()
+        flow.async_set_unique_id = AsyncMock()
+        flow._abort_if_unique_id_configured = MagicMock()
+        api_definition = VentaApiDefinition(
+            VentaApiVersion.V2,
+            VentaApiEndpointDefinition("POST", "datastructure"),
+            VentaApiEndpointDefinition("POST", "datastructure"),
+        )
+
+        result = await flow._create_entry(
+            "192.168.1.100", timedelta(days=1, seconds=5), api_definition, "AA"
+        )
+
+        assert result["data"][CONF_SCAN_INTERVAL] == 86405
+
+    async def test_duplicate_device_aborts(self) -> None:
+        """Test configuring the same device twice aborts the flow."""
+        flow = ConfigFlow()
+        flow.hass = MagicMock()
+        flow.async_set_unique_id = AsyncMock()
+        flow._abort_if_unique_id_configured = MagicMock(
+            side_effect=AbortFlow("already_configured")
+        )
+        api_definition = VentaApiDefinition(
+            VentaApiVersion.V2,
+            VentaApiEndpointDefinition("POST", "datastructure"),
+            VentaApiEndpointDefinition("POST", "datastructure"),
+        )
+
+        with pytest.raises(AbortFlow, match="already_configured"):
+            await flow._create_entry(
+                "192.168.1.100", timedelta(seconds=10), api_definition, "AA"
+            )
+
+        flow.async_set_unique_id.assert_awaited_once_with("AA")
+
+
+class TestOptionsFlow:
+    """Tests for the options flow."""
+
+    def _flow(self) -> tuple[OptionsFlowHandler, MagicMock]:
+        entry = MagicMock()
+        entry.data = {CONF_HOST: "192.168.1.100", CONF_SCAN_INTERVAL: 20}
+        flow = OptionsFlowHandler()
+        flow.hass = MagicMock()
+        flow.handler = "entry_id"
+        flow.hass.config_entries.async_get_known_entry.return_value = entry
+        return flow, entry
+
+    async def test_shows_form_with_current_interval(self) -> None:
+        """Test the form defaults to the configured scan interval."""
+        flow, _ = self._flow()
+
+        result = await flow.async_step_init()
+
+        assert result["type"] == FlowResultType.FORM
+        assert result["data_schema"]({})[CONF_SCAN_INTERVAL] == 20
+
+    async def test_updates_entry(self) -> None:
+        """Test submitting stores the new scan interval in the entry data."""
+        flow, entry = self._flow()
+
+        result = await flow.async_step_init({CONF_SCAN_INTERVAL: 45})
+
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        flow.hass.config_entries.async_update_entry.assert_called_once_with(
+            entry, data={CONF_HOST: "192.168.1.100", CONF_SCAN_INTERVAL: 45}
+        )

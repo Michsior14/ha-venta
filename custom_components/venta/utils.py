@@ -91,3 +91,10 @@ def retry_on_timeout(retries: int = 5, timeout: int = 10, delay: int = 0.5) -> C
         return wrapper
 
     return decorator
+
+
+def warning_flag(value: int | None, flag: int) -> bool | None:
+    """Return whether a warning bit is set, or None when warnings are unknown."""
+    if value is None:
+        return None
+    return bool(value & flag)

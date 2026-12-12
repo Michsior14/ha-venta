@@ -445,10 +445,12 @@ class VentaLight(CoordinatorEntity[VentaDataUpdateCoordinator], LightEntity):
         return self.coordinator.data.action.get("LEDStripActive")
 
     @property
-    def rgb_color(self) -> tuple[int, int, int]:
+    def rgb_color(self) -> tuple[int, int, int] | None:
         """Return the rgb color value [int, int, int]."""
         hex_string = self.coordinator.data.action.get("LEDStrip")
-        return rgb_hex_to_rgb_list(hex_string[1:])
+        if not hex_string:
+            return None
+        return tuple(rgb_hex_to_rgb_list(hex_string[1:]))
 
     async def async_turn_on(
         self,

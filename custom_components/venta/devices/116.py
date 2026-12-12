@@ -46,7 +46,7 @@ from ..const import (
     SERVICE_TIME_DAYS,
     TEN_MINUTES_RESOLUTION,
 )
-from ..utils import venta_time_to_days_left, venta_time_to_minutes
+from ..utils import venta_time_to_days_left, venta_time_to_minutes, warning_flag
 from ..venta import VentaDataUpdateCoordinator
 from ..venta_entity import (
     VentaBinarySensor,
@@ -88,7 +88,9 @@ async def async_setup_binary_sensor(
             translation_key=ATTR_DISC_ION_ERROR,
             icon="mdi:disc-alert",
             value_func=(
-                lambda data: data.info.get("Warnings") & ION_DISC_ERROR_WARNING
+                lambda data: warning_flag(
+                    data.info.get("Warnings"), ION_DISC_ERROR_WARNING
+                )
             ),
         ),
         VentaBinarySensorEntityDescription(
@@ -96,38 +98,50 @@ async def async_setup_binary_sensor(
             translation_key=ATTR_CLEANING_ERROR,
             icon="mdi:silverware-clean",
             value_func=(
-                lambda data: data.info.get("Warnings") & CLEANING_ERROR_WARNING
+                lambda data: warning_flag(
+                    data.info.get("Warnings"), CLEANING_ERROR_WARNING
+                )
             ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_REFILL,
             translation_key=ATTR_NEEDS_REFILL,
             icon="mdi:water-alert",
-            value_func=lambda data: data.info.get("Warnings") & WATER_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), WATER_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_CLEANING,
             translation_key=ATTR_NEEDS_CLEANING,
             icon="mdi:spray-bottle",
-            value_func=lambda data: data.info.get("Warnings") & CLEANING_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), CLEANING_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_SERVICE,
             translation_key=ATTR_NEEDS_SERVICE,
             icon="mdi:account-wrench",
-            value_func=lambda data: data.info.get("Warnings") & SERVICE_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), SERVICE_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_DISC_REPLACEMENT,
             translation_key=ATTR_NEEDS_DISC_REPLACEMENT,
             icon="mdi:disc-alert",
-            value_func=lambda data: data.info.get("Warnings") & ION_DISC_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), ION_DISC_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_WATER_INLET_CHECK,
             translation_key=ATTR_NEEDS_WATER_INLET_CHECK,
             icon="mdi:valve",
-            value_func=lambda data: data.info.get("Warnings") & WATER_INLET_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), WATER_INLET_WARNING
+            ),
         ),
     ]
     async_add_entities(

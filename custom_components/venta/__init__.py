@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import timedelta
+from json import JSONDecodeError
 
 from aiohttp import ClientConnectionError
 from homeassistant.config_entries import ConfigEntry
@@ -27,6 +28,7 @@ from .venta import (
     VentaApiVersion,
     VentaDataUpdateCoordinator,
     VentaDevice,
+    VentaDeviceNotReadyError,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -93,8 +95,8 @@ async def venta_api_setup(
     except asyncio.TimeoutError as err:
         _LOGGER.debug("Connection to %s timed out", host, exc_info=err)
         raise ConfigEntryNotReady from err
-    except ClientConnectionError as err:
-        _LOGGER.debug("ClientConnectionError to %s", host, exc_info=err)
+    except (ClientConnectionError, VentaDeviceNotReadyError, JSONDecodeError) as err:
+        _LOGGER.debug("Unable to connect to %s", host, exc_info=err)
         raise ConfigEntryNotReady from err
     except Exception as err:  # pylint: disable=broad-except
         _LOGGER.error("Unexpected error creating device %s", host, exc_info=err)

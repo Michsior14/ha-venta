@@ -6,7 +6,7 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from json import JSONDecodeError, dumps
+from json import dumps
 from typing import Any
 
 from aiohttp import ClientSession
@@ -211,7 +211,7 @@ class VentaTcpStrategy(VentaProtocolStrategy):
                     self._host_definition.port,
                     err,
                 )
-            except (JSONDecodeError, TypeError) as err:
+            except (ValueError, TypeError) as err:
                 _LOGGER.error(
                     "Unable to parse payload from %s on port %s: %s",
                     self._host_definition.host,
@@ -229,4 +229,12 @@ class VentaTcpStrategy(VentaProtocolStrategy):
         finally:
             if writer is not None:
                 writer.close()
-                await writer.wait_closed()
+                try:
+                    await writer.wait_closed()
+                except OSError as err:
+                    _LOGGER.debug(
+                        "Error while closing connection to %s on port %s: %s",
+                        self._host_definition.host,
+                        self._host_definition.port,
+                        err,
+                    )

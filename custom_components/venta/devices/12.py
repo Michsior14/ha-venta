@@ -6,10 +6,10 @@ from homeassistant.components.humidifier.const import MODE_SLEEP
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
     ATTR_TEMPERATURE,
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
     PERCENTAGE,
     REVOLUTIONS_PER_MINUTE,
     EntityCategory,
+    UnitOfDensity,
     UnitOfTime,
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -67,6 +67,7 @@ from ..utils import (
     venta_temperature_unit,
     venta_time_to_days_left,
     venta_time_to_minutes,
+    warning_flag,
 )
 from ..venta import VentaDataUpdateCoordinator
 from ..venta_entity import (
@@ -138,45 +139,59 @@ async def async_setup_binary_sensor(
             key=ATTR_NEEDS_REFILL,
             translation_key=ATTR_NEEDS_REFILL,
             icon="mdi:water-alert",
-            value_func=lambda data: data.info.get("Warnings") & FILL_TANK_RED_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), FILL_TANK_RED_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_REFILL_SOON,
             translation_key=ATTR_NEEDS_REFILL_SOON,
             icon="mdi:water-alert",
             value_func=(
-                lambda data: data.info.get("Warnings") & FILL_TANK_YELLOW_WARNING
+                lambda data: warning_flag(
+                    data.info.get("Warnings"), FILL_TANK_YELLOW_WARNING
+                )
             ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_DOOR_OPEN,
             translation_key=ATTR_DOOR_OPEN,
             icon="mdi:door-open",
-            value_func=lambda data: data.info.get("Warnings") & CLOSE_DOOR_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), CLOSE_DOOR_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_FILTER_CLEANING,
             translation_key=ATTR_NEEDS_FILTER_CLEANING,
             icon="mdi:air-filter",
-            value_func=lambda data: data.info.get("Warnings") & FILTER_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), FILTER_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_DISC_REPLACEMENT,
             translation_key=ATTR_NEEDS_DISC_REPLACEMENT,
             icon="mdi:disc-alert",
-            value_func=lambda data: data.info.get("Warnings") & ION_DISC_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), ION_DISC_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_CLEANING,
             translation_key=ATTR_NEEDS_CLEANING,
             icon="mdi:spray-bottle",
-            value_func=lambda data: data.info.get("Warnings") & CLEANING_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), CLEANING_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_SERVICE,
             translation_key=ATTR_NEEDS_SERVICE,
             icon="mdi:account-wrench",
-            value_func=lambda data: data.info.get("Warnings") & SERVICE_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), SERVICE_WARNING
+            ),
         ),
     ]
     async_add_entities(
@@ -328,7 +343,7 @@ async def async_setup_sensor(
             key=ATTR_PM_2_5,
             translation_key=ATTR_PM_2_5,
             device_class=SensorDeviceClass.PM25,
-            native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+            native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: coordinator.data.measure.get("Dust"),
         ),

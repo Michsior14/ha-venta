@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from json import JSONDecodeError
 from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -27,7 +28,7 @@ from custom_components.venta import (
 )
 from custom_components.venta.config_flow import ConfigVersion
 from custom_components.venta.const import CONF_API_DEFINITION_ID
-from custom_components.venta.venta import VentaApiVersion
+from custom_components.venta.venta import VentaApiVersion, VentaDeviceNotReadyError
 
 
 class TestVentaApiSetup:
@@ -53,6 +54,52 @@ class TestVentaApiSetup:
 
             assert result is not None
             mock_device.init.assert_called_once()
+
+    async def test_device_without_data(self) -> None:
+        """Test a device that returns no data makes the setup retry."""
+        mock_device = MagicMock()
+        mock_device.init = AsyncMock(side_effect=VentaDeviceNotReadyError())
+
+        with (
+            patch("custom_components.venta.async_get_clientsession"),
+            patch("custom_components.venta.VentaDevice", return_value=mock_device),
+            pytest.raises(ConfigEntryNotReady),
+        ):
+            await venta_api_setup(
+                MagicMock(),
+                "192.168.1.100",
+                timedelta(seconds=10),
+                "0/Complete/Action",
+            )
+
+    async def test_malformed_response(self) -> None:
+        """Test a non-JSON response makes the setup retry."""
+        mock_device = MagicMock()
+        mock_device.init = AsyncMock(side_effect=JSONDecodeError("bad json", "", 0))
+
+        with (
+            patch("custom_components.venta.async_get_clientsession"),
+            patch("custom_components.venta.VentaDevice", return_value=mock_device),
+            pytest.raises(ConfigEntryNotReady),
+        ):
+            await venta_api_setup(
+                MagicMock(),
+                "192.168.1.100",
+                timedelta(seconds=10),
+                "2/datastructure/datastructure",
+            )
+
+    async def test_unknown_api_definition_does_not_retry(self) -> None:
+        """Test an invalid stored api definition fails instead of retrying."""
+        with patch("custom_components.venta.async_get_clientsession"):
+            result = await venta_api_setup(
+                MagicMock(),
+                "192.168.1.100",
+                timedelta(seconds=10),
+                "9/unknown/unknown",
+            )
+
+        assert result is None
 
     async def test_timeout_error(self) -> None:
         """Test timeout during setup."""

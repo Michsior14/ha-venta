@@ -28,7 +28,7 @@ from ..const import (
     SERVICE_TIME_DAYS,
     TEN_MINUTES_RESOLUTION,
 )
-from ..utils import venta_time_to_days_left, venta_time_to_minutes
+from ..utils import venta_time_to_days_left, venta_time_to_minutes, warning_flag
 from ..venta import VentaDataUpdateCoordinator
 from ..venta_entity import (
     VentaBinarySensor,
@@ -62,25 +62,33 @@ async def async_setup_binary_sensor(
             key=ATTR_NEEDS_REFILL,
             translation_key=ATTR_NEEDS_REFILL,
             icon="mdi:water-alert",
-            value_func=lambda data: data.info.get("Warnings") & WATER_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), WATER_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_NEEDS_SERVICE,
             translation_key=ATTR_NEEDS_SERVICE,
             icon="mdi:account-wrench",
-            value_func=lambda data: data.info.get("Warnings") & SERVICE_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), SERVICE_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_BOX_OPEN,
             translation_key=ATTR_BOX_OPEN,
             icon="mdi:open-in-app",
-            value_func=lambda data: data.info.get("Warnings") & BOX_OPEN_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), BOX_OPEN_WARNING
+            ),
         ),
         VentaBinarySensorEntityDescription(
             key=ATTR_FAN_BLOCKED,
             translation_key=ATTR_FAN_BLOCKED,
             icon="mdi:fan-alert",
-            value_func=lambda data: data.info.get("Warnings") & FAN_BLOCKED_WARNING,
+            value_func=lambda data: warning_flag(
+                data.info.get("Warnings"), FAN_BLOCKED_WARNING
+            ),
         ),
     ]
     async_add_entities(

@@ -6,6 +6,7 @@ import asyncio
 import logging
 from datetime import timedelta
 from enum import IntEnum
+from json import JSONDecodeError
 from typing import Any
 
 import homeassistant.helpers.config_validation as cv
@@ -33,6 +34,7 @@ from .venta import (
     VentaApiVersion,
     VentaApiVersionError,
     VentaDevice,
+    VentaDeviceNotReadyError,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -106,8 +108,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                     await device.detect_api(api_version=api_version)
                     await device.init()
-            except (asyncio.TimeoutError, ClientError):
-                _LOGGER.debug("Connection to %s timed out", host)
+            except (
+                asyncio.TimeoutError,
+                ClientError,
+                VentaDeviceNotReadyError,
+                JSONDecodeError,
+            ) as err:
+                _LOGGER.debug("Cannot connect to %s: %r", host, err)
                 errors["base"] = "cannot_connect"
             except VentaApiVersionError:
                 _LOGGER.debug("Cannot detect the api version")
@@ -146,7 +153,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_API_VERSION: api_definition.version.value,
                 CONF_API_DEFINITION_ID: api_definition.id,
                 CONF_MAC: mac,
-                CONF_SCAN_INTERVAL: update_interval.seconds,
+                CONF_SCAN_INTERVAL: int(update_interval.total_seconds()),
             },
         )
 

@@ -8,9 +8,9 @@ from homeassistant.components.humidifier import MODE_AUTO, MODE_BOOST, MODE_SLEE
 
 from custom_components.venta.venta import VentaData
 from custom_components.venta.venta_entity import (
+    VentaBaseHumidifierEntity,
     VentaBinarySensor,
     VentaBinarySensorEntityDescription,
-    VentaBaseHumidifierEntity,
     VentaLight,
     VentaSelect,
     VentaSelectEntityDescription,
@@ -261,7 +261,14 @@ class TestVentaLight:
         coordinator.data.action["LEDStrip"] = "#FF0000"
         light = VentaLight(coordinator)
 
-        assert light.rgb_color == [255, 0, 0]
+        assert light.rgb_color == (255, 0, 0)
+
+    def test_rgb_color_unknown(self) -> None:
+        """Test rgb_color is None when the device does not report the color."""
+        coordinator = create_mock_coordinator()
+        coordinator.data.action.pop("LEDStrip", None)
+
+        assert VentaLight(coordinator).rgb_color is None
 
     async def test_turn_on_without_color(self) -> None:
         """Test turning light on without color."""

@@ -14,6 +14,7 @@ from custom_components.venta.utils import (
     venta_temperature_unit,
     venta_time_to_days_left,
     venta_time_to_minutes,
+    warning_flag,
 )
 
 
@@ -205,3 +206,20 @@ class TestRetryOnTimeout:
         result = await succeed_on_third()
         assert result == "success"
         assert call_count == 3
+
+
+class TestWarningFlag:
+    """Tests for warning_flag."""
+
+    def test_unknown_warnings(self) -> None:
+        """Test missing warnings are unknown rather than an error."""
+        assert warning_flag(None, 4) is None
+
+    def test_flag_set(self) -> None:
+        """Test a set bit is reported as a real boolean."""
+        assert warning_flag(5, 4) is True
+
+    def test_flag_not_set(self) -> None:
+        """Test an unset bit is reported as a real boolean."""
+        assert warning_flag(3, 4) is False
+        assert warning_flag(0, 4) is False

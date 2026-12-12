@@ -5,6 +5,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import timedelta
 from enum import Enum
+from json import JSONDecodeError
 
 from aiohttp import ClientConnectionError, ClientError, ClientSession
 from homeassistant.core import HomeAssistant
@@ -20,6 +21,10 @@ from .venta_strategy import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class VentaDeviceNotReadyError(Exception):
+    """Raised when the device did not return any data."""
 
 
 class VentaApiVersionError(Exception):
@@ -168,7 +173,7 @@ class VentaDevice:
                     if data is not None and data.get("Header") is not None:
                         return
                 await asyncio.sleep(0.5)
-            except (asyncio.TimeoutError, ClientError) as err:
+            except (asyncio.TimeoutError, ClientError, JSONDecodeError) as err:
                 _LOGGER.debug("Error while detecting api: %s", err)
                 pass
         raise VentaApiVersionError()
@@ -176,6 +181,8 @@ class VentaDevice:
     async def init(self) -> None:
         """Initialize the Venta device."""
         data = await self.status()
+        if data.is_empty:
+            raise VentaDeviceNotReadyError(f"No data received from {self.host}")
         self.mac = data.header.get("MacAdress") or data.header.get("DeviceId")
 
         try:
