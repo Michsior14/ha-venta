@@ -5,7 +5,6 @@ from __future__ import annotations
 from json import dumps
 from unittest.mock import AsyncMock, MagicMock, patch
 
-
 from custom_components.venta.venta_strategy import (
     VentaApiHostDefinition,
     VentaHttpStrategy,
