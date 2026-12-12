@@ -154,6 +154,9 @@
       },
       "toluene": {
         "name": "toluén"
+      },
+      "hepa_filter_time_to_replace": {
+        "name": "Nahradiť HEPA filter v"
       }
     },
     "binary_sensor": {
