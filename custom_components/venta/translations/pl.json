@@ -11,7 +11,7 @@
     "step": {
       "user": {
         "data": {
-          "host": "Gospodarz",
+          "host": "Host",
           "scan_interval": "Interwał aktualizacji (sekundy)",
           "api_version": "Wersja API (zachowaj auto, jeśli nie jesteś pewien)"
         }
@@ -41,7 +41,7 @@
               "level_3": "Poziom 3",
               "level_4": "Poziom 4",
               "level_5": "Poziom 5",
-              "boost": "Boost",
+              "boost": "Zwiększonej wydajności",
               "level_0": "Brak"
             }
           }
@@ -58,7 +58,7 @@
           "0": "Brak wartości",
           "1": "Żółty",
           "2": "Czerwony",
-          "3": "OK",
+          "3": "Ok",
           "4": "Przelany"
         }
       },
@@ -154,6 +154,9 @@
       },
       "toluene": {
         "name": "Toluen"
+      },
+      "hepa_filter_time_to_replace": {
+        "name": "Wymień filtra HEPA za"
       }
     },
     "binary_sensor": {
