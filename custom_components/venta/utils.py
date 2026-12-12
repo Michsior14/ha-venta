@@ -11,6 +11,10 @@ from homeassistant.const import UnitOfTemperature
 
 _LOGGER = logging.getLogger(__name__)
 
+MINUTES_IN_DAY = 24 * 60
+# Inferred from AH902 devices, which report it as the configured lifetime
+HEPA_FILTER_LIFETIME_FALLBACK = 52800
+
 
 def skip_zeros(
     value: str | int | bool | None,
@@ -38,6 +42,30 @@ def venta_time_to_days_left(
 
     to_days = (60 / resolution) * 24
     return round(max_days - (value / to_days))
+
+
+def _remaining_days(limit_minutes: int, elapsed_minutes: int) -> int:
+    """Return the whole days left (rounded up), never negative."""
+    return max(0, -((elapsed_minutes - limit_minutes) // MINUTES_IN_DAY))
+
+
+def venta_remaining_days(
+    value: int | None, max_days: int, resolution: int
+) -> int | None:
+    """Convert a Venta operating time counter to the whole days left, rounded up."""
+    if value is None or value < 0:
+        return None
+    return _remaining_days(max_days * MINUTES_IN_DAY, value * resolution)
+
+
+def venta_hepa_days_left(filter_time: int | None, lifetime: int | None) -> int | None:
+    """Convert the HEPA filter counters (10 minutes resolution) to the days left."""
+    if filter_time is None or filter_time < 0:
+        return None
+    if lifetime is None or lifetime <= 0:
+        # Some firmwares (AP902) do not report the lifetime
+        lifetime = HEPA_FILTER_LIFETIME_FALLBACK
+    return _remaining_days(lifetime * 10, filter_time * 10)
 
 
 def needs_maintenance(value: int | None, max_days: int, resolution: int) -> bool | None:

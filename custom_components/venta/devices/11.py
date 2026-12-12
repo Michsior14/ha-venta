@@ -19,6 +19,7 @@ from ..const import (
     ATTR_FAN_SPEED,
     ATTR_FILTER_TIME,
     ATTR_HEPA_FILTER_LIFETIME,
+    ATTR_HEPA_FILTER_TIME_TO_REPLACE,
     ATTR_HUMIDITY,
     ATTR_NEEDS_FILTER_CLEANING,
     ATTR_OPERATION_TIME,
@@ -43,7 +44,12 @@ from ..const import (
     WATER_LEVEL_RED,
     WATER_LEVEL_YELLOW,
 )
-from ..utils import venta_temperature_unit, venta_time_to_minutes, warning_flag
+from ..utils import (
+    venta_hepa_days_left,
+    venta_temperature_unit,
+    venta_time_to_minutes,
+    warning_flag,
+)
 from ..venta import VentaDataUpdateCoordinator
 from ..venta_entity import (
     VentaBinarySensor,
@@ -188,13 +194,13 @@ async def async_setup_sensor(
         ),
         VentaSensorEntityDescription(
             key=ATTR_HEPA_FILTER_LIFETIME,
-            translation_key=ATTR_HEPA_FILTER_LIFETIME,
+            translation_key=ATTR_HEPA_FILTER_TIME_TO_REPLACE,
             icon="mdi:air-filter",
-            state_class=SensorStateClass.MEASUREMENT,
+            native_unit_of_measurement=UnitOfTime.DAYS,
             entity_category=EntityCategory.DIAGNOSTIC,
-            value_func=lambda coordinator: venta_time_to_minutes(
+            value_func=lambda coordinator: venta_hepa_days_left(
+                coordinator.data.info.get("FilterT"),
                 coordinator.data.action.get("FiltLifetime"),
-                TEN_MINUTES_RESOLUTION,
             ),
         ),
     ]

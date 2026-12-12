@@ -24,6 +24,7 @@ from ..const import (
     ATTR_FAN_SPEED,
     ATTR_FILTER_TIME,
     ATTR_HEPA_FILTER_LIFETIME,
+    ATTR_HEPA_FILTER_TIME_TO_REPLACE,
     ATTR_HUMIDITY,
     ATTR_NEEDS_CLEANING,
     ATTR_NEEDS_DISC_REPLACEMENT,
@@ -36,6 +37,7 @@ from ..const import (
     ATTR_REMAINING_CLEANING_TIME,
     ATTR_SERVICE_TIME,
     ATTR_TIME_TO_CLEAN,
+    ATTR_TIME_TO_SERVICE,
     ATTR_TIMER,
     ATTR_TIMER_TIME,
     ATTR_UVC_LAMP_OFF_TIME,
@@ -44,11 +46,10 @@ from ..const import (
     ATTR_VALVE_RELAY,
     ATTR_WARNINGS,
     ATTR_WATER_LEVEL,
-    CLEAN_TIME_DAYS,
     FIVE_MINUTES_RESOLUTION,
-    ION_DISC_REPLACE_TIME_DAYS,
     MODES_5,
     ONE_MINUTE_RESOLUTION,
+    SERVICE_TIME_DAYS,
     TEN_MINUTES_RESOLUTION,
     TIMER_MODES_1H,
     TIMER_MODES_3H,
@@ -64,8 +65,9 @@ from ..const import (
 )
 from ..utils import (
     get_from_list,
+    venta_hepa_days_left,
+    venta_remaining_days,
     venta_temperature_unit,
-    venta_time_to_days_left,
     venta_time_to_minutes,
     warning_flag,
 )
@@ -89,6 +91,10 @@ FILTER_WARNING = 16
 ION_DISC_WARNING = 32
 CLEANING_WARNING = 64
 SERVICE_WARNING = 256
+
+# Intervals inferred from AH902 readings in the Venta app
+ION_DISC_REPLACE_TIME_DAYS = 92
+CLEAN_TIME_DAYS = 183
 
 
 async def async_setup_humidifier(
@@ -230,7 +236,7 @@ async def async_setup_sensor(
             icon="mdi:wrench-clock",
             native_unit_of_measurement=UnitOfTime.DAYS,
             entity_category=EntityCategory.DIAGNOSTIC,
-            value_func=lambda coordinator: venta_time_to_days_left(
+            value_func=lambda coordinator: venta_remaining_days(
                 coordinator.data.info.get("DiscIonT"),
                 ION_DISC_REPLACE_TIME_DAYS,
                 FIVE_MINUTES_RESOLUTION,
@@ -242,9 +248,21 @@ async def async_setup_sensor(
             icon="mdi:wrench-clock",
             native_unit_of_measurement=UnitOfTime.DAYS,
             entity_category=EntityCategory.DIAGNOSTIC,
-            value_func=lambda coordinator: venta_time_to_days_left(
+            value_func=lambda coordinator: venta_remaining_days(
                 coordinator.data.info.get("CleaningT"),
                 CLEAN_TIME_DAYS,
+                FIVE_MINUTES_RESOLUTION,
+            ),
+        ),
+        VentaSensorEntityDescription(
+            key=ATTR_TIME_TO_SERVICE,
+            translation_key=ATTR_TIME_TO_SERVICE,
+            icon="mdi:wrench-clock",
+            native_unit_of_measurement=UnitOfTime.DAYS,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_func=lambda coordinator: venta_remaining_days(
+                coordinator.data.info.get("ServiceT"),
+                SERVICE_TIME_DAYS,
                 FIVE_MINUTES_RESOLUTION,
             ),
         ),
@@ -365,13 +383,13 @@ async def async_setup_sensor(
         ),
         VentaSensorEntityDescription(
             key=ATTR_HEPA_FILTER_LIFETIME,
-            translation_key=ATTR_HEPA_FILTER_LIFETIME,
+            translation_key=ATTR_HEPA_FILTER_TIME_TO_REPLACE,
             icon="mdi:air-filter",
-            state_class=SensorStateClass.MEASUREMENT,
+            native_unit_of_measurement=UnitOfTime.DAYS,
             entity_category=EntityCategory.DIAGNOSTIC,
-            value_func=lambda coordinator: venta_time_to_minutes(
+            value_func=lambda coordinator: venta_hepa_days_left(
+                coordinator.data.info.get("FilterT"),
                 coordinator.data.action.get("FiltLifetime"),
-                TEN_MINUTES_RESOLUTION,
             ),
         ),
     ]
