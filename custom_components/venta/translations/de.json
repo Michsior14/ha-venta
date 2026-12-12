@@ -123,10 +123,10 @@
         "name": "HYGIENEDISK tauschen in"
       },
       "time_to_clean": {
-        "name": "Maschine reinigen in"
+        "name": "Intensivreinigung in"
       },
       "time_to_service": {
-        "name": "Maschine warten in"
+        "name": "Service in"
       },
       "humidity": {
         "name": "Feuchtigkeit"
@@ -238,7 +238,7 @@
           "3": "Abschaltung in 3 Stunden",
           "5": "Abschaltung in 5 Stunden",
           "7": "Abschaltung in 7 Stunden",
-          "9": "Shutdown in 9 Stunden"
+          "9": "Abschaltung in 9 Stunden"
         }
       }
     },
