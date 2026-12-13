@@ -16,6 +16,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: main
     steps:
       - id: app-token
         uses: actions/create-github-app-token@v3
