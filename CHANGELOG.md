@@ -1,3 +1,10 @@
+## [0.11.8](https://github.com/Michsior14/ha-venta/compare/v0.11.7...v0.11.8) (2026-12-13)
+
+
+### Bug Fixes
+
+* **l10n:** update translations ([#87](https://github.com/Michsior14/ha-venta/issues/87)) ([f59c6a5](https://github.com/Michsior14/ha-venta/commit/f59c6a522414bccdd7ecb8ccfc3c537d51faed35))
+
 ## [0.11.7](https://github.com/Michsior14/ha-venta/compare/v0.11.6...v0.11.7) (2026-12-12)
 
 
@@ -31,11 +38,4 @@
 ### Bug Fixes
 
 * gracefully retries on failed actions ([#81](https://github.com/Michsior14/ha-venta/issues/81)) ([09d6c53](https://github.com/Michsior14/ha-venta/commit/09d6c53d28da81293e06e4f3c9f17021425ca022)), closes [#79](https://github.com/Michsior14/ha-venta/issues/79)
-
-## [0.11.3](https://github.com/Michsior14/ha-venta/compare/v0.11.2...v0.11.3) (2025-01-22)
-
-
-### Bug Fixes
-
-* writer close if connection does not open for tcp strategy  ([#80](https://github.com/Michsior14/ha-venta/issues/80)) ([e0f3cf2](https://github.com/Michsior14/ha-venta/commit/e0f3cf263e2e9946287d0e128a8d435313b57031)), closes [#79](https://github.com/Michsior14/ha-venta/issues/79)
 
