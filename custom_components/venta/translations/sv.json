@@ -154,6 +154,9 @@
       },
       "toluene": {
         "name": "Toluen"
+      },
+      "hepa_filter_time_to_replace": {
+        "name": "Ersätt HEPA-filter i"
       }
     },
     "binary_sensor": {

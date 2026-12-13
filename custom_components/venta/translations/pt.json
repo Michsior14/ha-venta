@@ -58,7 +58,7 @@
           "0": "Nenhum valor",
           "1": "Amarelo",
           "2": "Vermelho",
-          "3": "OK",
+          "3": "Ok",
           "4": "Transbordamento"
         }
       },
@@ -154,6 +154,9 @@
       },
       "toluene": {
         "name": "Tolueno"
+      },
+      "hepa_filter_time_to_replace": {
+        "name": "Substituir filtro HEPA em"
       }
     },
     "binary_sensor": {

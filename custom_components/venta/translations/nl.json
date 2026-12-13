@@ -58,7 +58,7 @@
           "0": "Geen waarde",
           "1": "Geel",
           "2": "Rood",
-          "3": "OK",
+          "3": "Ok",
           "4": "Overloop"
         }
       },
@@ -154,6 +154,9 @@
       },
       "toluene": {
         "name": "Tolueen"
+      },
+      "hepa_filter_time_to_replace": {
+        "name": "Vervang HPA filter"
       }
     },
     "binary_sensor": {

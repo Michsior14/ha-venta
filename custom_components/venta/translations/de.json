@@ -11,7 +11,7 @@
     "step": {
       "user": {
         "data": {
-          "host": "Hostname \/ IP-Adresse",
+          "host": "Hostname / IP-Adresse",
           "scan_interval": "Aktualisierungsintervall (Sekunden)",
           "api_version": "API-Version (Automatische Erkennung, wenn unsicher)"
         }
@@ -41,7 +41,7 @@
               "level_3": "Stufe 3",
               "level_4": "Stufe 4",
               "level_5": "Stufe 5",
-              "boost": "Schub",
+              "boost": "Turbo",
               "level_0": "Keine"
             }
           }
@@ -58,7 +58,7 @@
           "0": "Kein Wert",
           "1": "Gelb",
           "2": "Rot",
-          "3": "OK",
+          "3": "Ok",
           "4": "Überlauf"
         }
       },
@@ -69,7 +69,7 @@
         "name": "Betriebszeit"
       },
       "disc_ion_time": {
-        "name": "Verwendungsdauer der HYGIENEDISK"
+        "name": "Verwendungsdauer der Hygienedisk"
       },
       "cleaning_time": {
         "name": "Reinigungszeit"
@@ -120,7 +120,7 @@
         "name": "Formaldehyd"
       },
       "disc_ion_time_to_replace": {
-        "name": "HYGIENEDISK tauschen in"
+        "name": "Hygienedisk tauschen in"
       },
       "time_to_clean": {
         "name": "Intensivreinigung in"
@@ -129,7 +129,7 @@
         "name": "Service in"
       },
       "humidity": {
-        "name": "Feuchtigkeit"
+        "name": "Luftfeuchtigkeit"
       },
       "filter_time": {
         "name": "Filterzeit"
@@ -164,19 +164,19 @@
         "name": "Wasserstand niedrig"
       },
       "needs_service": {
-        "name": "Gerätewartung erforderlich"
+        "name": "Service erforderlich"
       },
       "needs_cleaning": {
-        "name": "Gerätereinigung erforderlich"
+        "name": "Intensivreinigung erforderlich"
       },
       "needs_disc_replacement": {
-        "name": "HYGIENEDISK tauschen"
+        "name": "Hygienedisk tauschen"
       },
       "needs_filter_cleaning": {
         "name": "Filterreinigung erforderlich"
       },
       "clean_mode": {
-        "name": "Clean-Modus"
+        "name": "Reinigungsmodus"
       },
       "needs_refill_soon": {
         "name": "Muss bald aufgefüllt werden"
@@ -188,7 +188,7 @@
         "name": "Reinigungsfehler"
       },
       "disc_ion_error": {
-        "name": "Fehler der Ionisationsscheibe"
+        "name": "Hygienedisk-Fehler"
       },
       "door_open": {
         "name": "Tür offen"

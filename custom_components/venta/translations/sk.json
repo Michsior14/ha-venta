@@ -41,7 +41,7 @@
               "level_3": "Úroveň 3",
               "level_4": "Úroveň 4",
               "level_5": "Úroveň 5",
-              "boost": "Boost",
+              "boost": "Zvýšená účinnosť",
               "level_0": "Žiadne"
             }
           }
@@ -154,6 +154,9 @@
       },
       "toluene": {
         "name": "toluén"
+      },
+      "hepa_filter_time_to_replace": {
+        "name": "Nahradiť HEPA filter v"
       }
     },
     "binary_sensor": {
