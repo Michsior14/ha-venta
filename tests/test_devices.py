@@ -134,3 +134,35 @@ async def test_warning_bits_turn_binary_sensors_on(model: VentaDeviceType) -> No
 
     if sensors:
         assert any(e.is_on for e in sensors)
+
+
+TIMER_MODELS = [
+    VentaDeviceType.LP60,
+    VentaDeviceType.LPH60,
+    VentaDeviceType.LW60,
+    VentaDeviceType.LW60T,
+    VentaDeviceType.LW62,
+    VentaDeviceType.LW62T,
+    VentaDeviceType.AP902,
+    VentaDeviceType.AH902,
+    VentaDeviceType.AW902,
+]
+
+
+@pytest.mark.parametrize("model", TIMER_MODELS, ids=lambda m: m.name)
+@pytest.mark.parametrize(
+    ("timer", "expected"),
+    [(0, "0"), (3, "3"), (None, None)],
+    ids=["off", "3h", "unknown"],
+)
+async def test_timer_select_shows_disabled_timer(
+    model: VentaDeviceType, timer: int | None, expected: str | None
+) -> None:
+    """Test a disabled timer (0) is shown as off instead of unknown."""
+    action = {} if timer is None else {"Timer": timer}
+    entities = await _entities(model, VentaData(action=action))
+    selects = [e for e in entities if e.__class__.__name__ == "VentaSelect"]
+    timers = [e for e in selects if "0" in e.options and "9" in e.options]
+
+    assert len(timers) == 1
+    assert timers[0].current_option == expected

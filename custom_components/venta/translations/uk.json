@@ -154,6 +154,9 @@
       },
       "toluene": {
         "name": "Толуол"
+      },
+      "hepa_filter_time_to_replace": {
+        "name": "Заміна фільтра HEPA в"
       }
     },
     "binary_sensor": {
