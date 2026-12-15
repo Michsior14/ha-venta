@@ -62,9 +62,11 @@ This integration has been tested with the following models based on their underl
 
 ### AirSense ECO (AS100) and PRO (AS150)
 
-Both AirSense models expose temperature, humidity and VOC concentration in ppb. The PRO also exposes CO₂, formaldehyde in ppb, calculated PM1.0/PM2.5/PM10 concentrations and particle counts. Valid zero readings are retained. Toluene is exposed only when the firmware actually supplies that measurement.
+View your room's air quality in Home Assistant:
 
-When the firmware provides `LedBrightness`, the integration adds an LED-strip light with on/off and brightness controls. This preserves the device's air-quality color indication; it does not override its colors or thresholds. The shared controls are covered by tests for both models; the AS150 has also been tested on hardware.
+* **ECO (AS100):** Temperature, humidity and VOC concentration (ppb).
+* **PRO (AS150):** All ECO measurements, plus CO₂, formaldehyde, fine dust (PM1.0, PM2.5 and PM10) and particle counts.
+* **LED strip:** Switch it on or off and adjust its brightness on supported devices. The AirSense keeps its familiar air-quality colors.
 
 ## Prerequisites
 
