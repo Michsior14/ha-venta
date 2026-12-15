@@ -26,6 +26,7 @@ from custom_components.venta import (
     async_update_options,
     venta_api_setup,
 )
+from custom_components.venta.airsense_device import AIRSENSE_API_DEFINITION_ID
 from custom_components.venta.config_flow import ConfigVersion
 from custom_components.venta.const import CONF_API_DEFINITION_ID
 from custom_components.venta.venta import VentaApiVersion, VentaDeviceNotReadyError
@@ -293,21 +294,21 @@ def _hass_updating_entries() -> MagicMock:
 class TestAsyncMigrateEntry:
     """Tests for async_migrate_entry function."""
 
-    async def test_migrate_v1_to_v4(self) -> None:
-        """Test migration from V1 to V4."""
+    async def test_migrate_v1_to_v5(self) -> None:
+        """Test migration from V1 to V5."""
         hass = _hass_updating_entries()
         entry = _config_entry(ConfigVersion.V1, {CONF_HOST: "192.168.1.100"})
 
         result = await async_migrate_entry(hass, entry)
 
         assert result is True
-        assert entry.version == ConfigVersion.V4
+        assert entry.version == ConfigVersion.V5
         assert entry.data[CONF_API_VERSION] == VentaApiVersion.V2.value
         assert entry.data[CONF_API_DEFINITION_ID] == "2/datastructure/datastructure"
         assert entry.data[CONF_HOST] == "192.168.1.100"
 
-    async def test_migrate_v2_to_v4(self) -> None:
-        """Test migration from V2 to V4."""
+    async def test_migrate_v2_to_v5(self) -> None:
+        """Test migration from V2 to V5."""
         hass = _hass_updating_entries()
         entry = _config_entry(
             ConfigVersion.V2, {CONF_HOST: "192.168.1.100", CONF_API_VERSION: 2}
@@ -316,11 +317,11 @@ class TestAsyncMigrateEntry:
         result = await async_migrate_entry(hass, entry)
 
         assert result is True
-        assert entry.version == ConfigVersion.V4
+        assert entry.version == ConfigVersion.V5
         assert entry.data[CONF_API_DEFINITION_ID] == "2/datastructure/datastructure"
 
-    async def test_migrate_v3_to_v4(self) -> None:
-        """Test migration from V3 to V4."""
+    async def test_migrate_v3_to_v5(self) -> None:
+        """Test migration from V3 to V5."""
         hass = _hass_updating_entries()
         entry = _config_entry(
             ConfigVersion.V3, {CONF_HOST: "192.168.1.100", CONF_API_VERSION: 0}
@@ -329,13 +330,13 @@ class TestAsyncMigrateEntry:
         result = await async_migrate_entry(hass, entry)
 
         assert result is True
-        assert entry.version == ConfigVersion.V4
+        assert entry.version == ConfigVersion.V5
         assert entry.data[CONF_API_DEFINITION_ID] == "0/Complete/Action"
 
     async def test_current_version_is_untouched(self) -> None:
         """Test an up to date entry is not changed."""
         hass = _hass_updating_entries()
-        entry = _config_entry(ConfigVersion.V4, {CONF_HOST: "192.168.1.100"})
+        entry = _config_entry(ConfigVersion.V5, {CONF_HOST: "192.168.1.100"})
 
         assert await async_migrate_entry(hass, entry) is True
 
@@ -356,3 +357,81 @@ class TestAsyncUpdateOptions:
         await async_update_options(hass, entry)
 
         hass.config_entries.async_reload.assert_called_once_with("test_entry")
+
+
+@pytest.mark.parametrize(
+    ("unit", "options", "expected"),
+    [
+        (None, {"sensor.private": {"suggested_unit_of_measurement": None}}, True),
+        (None, {"sensor": {"unit_of_measurement": "ppm"}}, False),
+        ("ppb", {}, False),
+    ],
+)
+async def test_voc_config_migration_preserves_user_choice(unit, options, expected):
+    """Migrate old VOC defaults once, preserving explicit user units."""
+    hass = _hass_updating_entries()
+    entry = _config_entry(
+        ConfigVersion.V4, {CONF_API_DEFINITION_ID: AIRSENSE_API_DEFINITION_ID}
+    )
+    registry = MagicMock()
+    voc = MagicMock(
+        domain="sensor",
+        unique_id="AA-voc",
+        entity_id="sensor.airsense_voc",
+        unit_of_measurement=unit,
+        options=options,
+    )
+    other = MagicMock(domain="sensor", unique_id="AA-temperature")
+    with (
+        patch("custom_components.venta.er.async_get", return_value=registry),
+        patch(
+            "custom_components.venta.er.async_entries_for_config_entry",
+            return_value=[voc, other],
+        ),
+    ):
+        assert await async_migrate_entry(hass, entry)
+        assert entry.version == ConfigVersion.V5
+        assert registry.async_update_entity_options.called is expected
+        if expected:
+            registry.async_update_entity_options.assert_called_once_with(
+                "sensor.airsense_voc",
+                "sensor.private",
+                {"suggested_unit_of_measurement": "ppb"},
+            )
+            registry.async_update_entity.assert_called_once_with(
+                "sensor.airsense_voc", unit_of_measurement="ppb"
+            )
+        registry.reset_mock()
+        assert await async_migrate_entry(hass, entry)
+        registry.async_update_entity_options.assert_not_called()
+
+
+@pytest.mark.parametrize("ready", [True, False])
+async def test_airsense_setup_selects_specialized_device(ready):
+    """Use the AirSense device and retry setup while capabilities are unknown."""
+    device = MagicMock()
+    device.init = AsyncMock(side_effect=None if ready else VentaDeviceNotReadyError())
+    with (
+        patch("custom_components.venta.async_get_clientsession"),
+        patch(
+            "custom_components.venta.AirSenseDevice", return_value=device
+        ) as constructor,
+    ):
+        if ready:
+            result = await venta_api_setup(
+                MagicMock(),
+                "192.168.1.100",
+                timedelta(seconds=10),
+                AIRSENSE_API_DEFINITION_ID,
+            )
+            assert result.device is device
+        else:
+            with pytest.raises(ConfigEntryNotReady):
+                await venta_api_setup(
+                    MagicMock(),
+                    "192.168.1.100",
+                    timedelta(seconds=10),
+                    AIRSENSE_API_DEFINITION_ID,
+                )
+        constructor.assert_called_once()
+        device.init.assert_awaited_once()
