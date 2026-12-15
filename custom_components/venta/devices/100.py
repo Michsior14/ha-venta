@@ -6,11 +6,12 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
     ATTR_TEMPERATURE,
     PERCENTAGE,
+    UnitOfRatio,
     UnitOfTemperature,
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from custom_components.venta.utils import skip_zeros
+from ..airsense import AirSenseLight, migrate_voc_unit
 
 from ..const import (
     ATTR_HUMIDITY,
@@ -22,8 +23,6 @@ from ..venta_entity import (
     VentaSensor,
     VentaSensorEntityDescription,
 )
-
-# TODO:  Check how SensorStatus works e.g. "0000001F"
 
 
 async def async_setup_humidifier(
@@ -44,6 +43,7 @@ async def async_setup_sensor(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up sensors for Venta AS100."""
+    migrate_voc_unit(coordinator)
     descriptions = [
         VentaSensorEntityDescription(
             key=ATTR_TEMPERATURE,
@@ -68,9 +68,8 @@ async def async_setup_sensor(
             translation_key=ATTR_VOC,
             device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
             state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: skip_zeros(
-                coordinator.data.measure.get("Voc"),
-            ),
+            native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
+            value_func=lambda coordinator: coordinator.data.measure.get("Voc"),
         ),
         VentaSensorEntityDescription(
             key=ATTR_TOLUENE,
@@ -79,6 +78,11 @@ async def async_setup_sensor(
             state_class=SensorStateClass.MEASUREMENT,
             value_func=lambda coordinator: coordinator.data.measure.get("Toluene"),
         ),
+    ]
+    descriptions = [
+        description
+        for description in descriptions
+        if description.key != ATTR_TOLUENE or "Toluene" in coordinator.data.measure
     ]
     async_add_entities(
         [VentaSensor(coordinator, description) for description in descriptions]
@@ -95,8 +99,9 @@ async def async_setup_switch(
 async def async_setup_light(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
-    """Set up lights for Venta AS100."""
-    pass
+    """Set up LED brightness when the AS100 firmware exposes it."""
+    if "LedBrightness" in coordinator.data.settings:
+        async_add_entities([AirSenseLight(coordinator)])
 
 
 async def async_setup_select(

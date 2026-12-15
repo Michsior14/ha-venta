@@ -12,14 +12,14 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from custom_components.venta.utils import skip_zeros
-
+from ..airsense import AirSenseLight, migrate_voc_unit
 from ..const import (
     ATTR_CO2,
     ATTR_HCHO,
     ATTR_HUMIDITY,
     ATTR_PARTICLES_0_3,
     ATTR_PARTICLES_0_5,
+    ATTR_PARTICLES_1_0,
     ATTR_PARTICLES_2_5,
     ATTR_PARTICLES_5_0,
     ATTR_PARTICLES_10,
@@ -34,8 +34,6 @@ from ..venta_entity import (
     VentaSensor,
     VentaSensorEntityDescription,
 )
-
-# TODO:  Check how SensorStatus works e.g. "0000001F"
 
 
 async def async_setup_humidifier(
@@ -56,6 +54,7 @@ async def async_setup_sensor(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up sensors for Venta AS150."""
+    migrate_voc_unit(coordinator)
     descriptions = [
         VentaSensorEntityDescription(
             key=ATTR_TEMPERATURE,
@@ -81,18 +80,15 @@ async def async_setup_sensor(
             device_class=SensorDeviceClass.CO2,
             native_unit_of_measurement=UnitOfRatio.PARTS_PER_MILLION,
             state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: skip_zeros(
-                coordinator.data.measure.get("Co2")
-            ),
+            value_func=lambda coordinator: coordinator.data.measure.get("Co2"),
         ),
         VentaSensorEntityDescription(
             key=ATTR_VOC,
-            translation_key=ATTR_VOC,
+            translation_key="airsense_voc",
             device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
+            native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
             state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: skip_zeros(
-                coordinator.data.measure.get("Voc"),
-            ),
+            value_func=lambda coordinator: coordinator.data.measure.get("Voc"),
         ),
         VentaSensorEntityDescription(
             key=ATTR_TOLUENE,
@@ -104,43 +100,42 @@ async def async_setup_sensor(
         VentaSensorEntityDescription(
             key=ATTR_HCHO,
             translation_key=ATTR_HCHO,
+            suggested_display_precision=1,
             native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
             state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: skip_zeros(
-                coordinator.data.measure.get("Hcho")
-            ),
+            value_func=lambda coordinator: coordinator.data.measure.get("Hcho"),
         ),
         VentaSensorEntityDescription(
             key=ATTR_PM_1_0,
             translation_key=ATTR_PM_1_0,
+            suggested_display_precision=2,
             device_class=SensorDeviceClass.PM1,
             native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: (
-                coordinator.data.measure.get("PmCalc1u0")
-                or coordinator.data.measure.get("Pm1u0")
+            value_func=lambda coordinator: coordinator.data.measure.get(
+                "PmCalc1u0", coordinator.data.measure.get("Pm1u0")
             ),
         ),
         VentaSensorEntityDescription(
             key=ATTR_PM_2_5,
             translation_key=ATTR_PM_2_5,
+            suggested_display_precision=2,
             device_class=SensorDeviceClass.PM25,
             native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: (
-                coordinator.data.measure.get("PmCalc2u5")
-                or coordinator.data.measure.get("Pm2u5")
+            value_func=lambda coordinator: coordinator.data.measure.get(
+                "PmCalc2u5", coordinator.data.measure.get("Pm2u5")
             ),
         ),
         VentaSensorEntityDescription(
             key=ATTR_PM_10,
             translation_key=ATTR_PM_10,
+            suggested_display_precision=2,
             device_class=SensorDeviceClass.PM10,
             native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
             state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: (
-                coordinator.data.measure.get("PmCalc10u")
-                or coordinator.data.measure.get("Pm10u")
+            value_func=lambda coordinator: coordinator.data.measure.get(
+                "PmCalc10u", coordinator.data.measure.get("Pm10u")
             ),
         ),
         VentaSensorEntityDescription(
@@ -174,6 +169,20 @@ async def async_setup_sensor(
             value_func=lambda coordinator: coordinator.data.measure.get("Particles10u"),
         ),
     ]
+    descriptions.append(
+        VentaSensorEntityDescription(
+            key=ATTR_PARTICLES_1_0,
+            translation_key=ATTR_PARTICLES_1_0,
+            state_class=SensorStateClass.MEASUREMENT,
+            value_func=lambda coordinator: coordinator.data.measure.get("Particles1u0"),
+        )
+    )
+    # Firmware variants without a Toluene field must not expose a phantom sensor.
+    descriptions = [
+        description
+        for description in descriptions
+        if description.key != ATTR_TOLUENE or "Toluene" in coordinator.data.measure
+    ]
     async_add_entities(
         [VentaSensor(coordinator, description) for description in descriptions]
     )
@@ -189,8 +198,9 @@ async def async_setup_switch(
 async def async_setup_light(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
-    """Set up lights for Venta AS150."""
-    pass
+    """Set up the AirSense LED brightness control."""
+    if "LedBrightness" in coordinator.data.settings:
+        async_add_entities([AirSenseLight(coordinator)])
 
 
 async def async_setup_select(
