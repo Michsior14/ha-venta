@@ -11,7 +11,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from ..airsense import AirSenseLight, migrate_voc_unit
+from ..airsense import AirSenseLight
 
 from ..const import (
     ATTR_HUMIDITY,
@@ -43,7 +43,6 @@ async def async_setup_sensor(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up sensors for Venta AS100."""
-    migrate_voc_unit(coordinator)
     descriptions = [
         VentaSensorEntityDescription(
             key=ATTR_TEMPERATURE,
@@ -71,19 +70,17 @@ async def async_setup_sensor(
             native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
             value_func=lambda coordinator: coordinator.data.measure.get("Voc"),
         ),
-        VentaSensorEntityDescription(
-            key=ATTR_TOLUENE,
-            translation_key=ATTR_TOLUENE,
-            device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
-            state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: coordinator.data.measure.get("Toluene"),
-        ),
     ]
-    descriptions = [
-        description
-        for description in descriptions
-        if description.key != ATTR_TOLUENE or "Toluene" in coordinator.data.measure
-    ]
+    if "Toluene" in coordinator.data.measure:
+        descriptions.append(
+            VentaSensorEntityDescription(
+                key=ATTR_TOLUENE,
+                translation_key=ATTR_TOLUENE,
+                device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
+                state_class=SensorStateClass.MEASUREMENT,
+                value_func=lambda coordinator: coordinator.data.measure.get("Toluene"),
+            )
+        )
     async_add_entities(
         [VentaSensor(coordinator, description) for description in descriptions]
     )
