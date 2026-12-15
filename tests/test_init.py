@@ -398,9 +398,7 @@ async def test_voc_config_migration_preserves_user_choice(unit, options, expecte
                 "sensor.private",
                 {"suggested_unit_of_measurement": "ppb"},
             )
-            registry.async_update_entity.assert_called_once_with(
-                "sensor.airsense_voc", unit_of_measurement="ppb"
-            )
+        registry.async_update_entity.assert_not_called()
         registry.reset_mock()
         assert await async_migrate_entry(hass, entry)
         registry.async_update_entity_options.assert_not_called()

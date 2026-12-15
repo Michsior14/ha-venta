@@ -157,9 +157,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         "suggested_unit_of_measurement": UnitOfRatio.PARTS_PER_BILLION,
                     },
                 )
-                registry.async_update_entity(
-                    entity.entity_id, unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION
-                )
         hass.config_entries.async_update_entry(entry, version=ConfigVersion.V5)
 
     _LOGGER.debug("Migration to version %s successful", entry.version)

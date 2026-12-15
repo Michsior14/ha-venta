@@ -16,13 +16,6 @@ MINUTES_IN_DAY = 24 * 60
 HEPA_FILTER_LIFETIME_FALLBACK = 52800
 
 
-def skip_zeros(
-    value: str | int | bool | None,
-) -> str | int | bool | None:
-    """Skip zero values for certain devices."""
-    return None if value == 0 else value
-
-
 def venta_time_to_minutes(value: int | None, resolution: int) -> int | None:
     """Convert Venta time to minutes."""
     if value is None:
