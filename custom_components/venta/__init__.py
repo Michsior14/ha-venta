@@ -15,11 +15,14 @@ from homeassistant.const import (
     CONF_MAC,
     CONF_SCAN_INTERVAL,
     Platform,
+    UnitOfRatio,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .airsense_device import AIRSENSE_API_DEFINITION_ID, AirSenseDevice
 from .config_flow import ConfigVersion
 from .const import CONF_API_DEFINITION_ID, DEFAULT_SCAN_INTERVAL, DOMAIN
 from .venta import (
@@ -90,7 +93,12 @@ async def venta_api_setup(
     session = async_get_clientsession(hass)
     try:
         async with asyncio.timeout(10):
-            device = VentaDevice(host, update_interval, api_definition_id, session)
+            device_class = (
+                AirSenseDevice
+                if api_definition_id == AIRSENSE_API_DEFINITION_ID
+                else VentaDevice
+            )
+            device = device_class(host, update_interval, api_definition_id, session)
             await device.init()
     except asyncio.TimeoutError as err:
         _LOGGER.debug("Connection to %s timed out", host, exc_info=err)
@@ -129,6 +137,30 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             data={**entry.data, CONF_API_DEFINITION_ID: api_definition.id},
             version=ConfigVersion.V4,
         )
+
+    if entry.version == ConfigVersion.V4:
+        if entry.data.get(CONF_API_DEFINITION_ID) == AIRSENSE_API_DEFINITION_ID:
+            registry = er.async_get(hass)
+            for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+                if (
+                    entity.domain != "sensor"
+                    or not entity.unique_id.endswith("-voc")
+                    or entity.unit_of_measurement is not None
+                    or "unit_of_measurement" in entity.options.get("sensor", {})
+                ):
+                    continue
+                registry.async_update_entity_options(
+                    entity.entity_id,
+                    "sensor.private",
+                    {
+                        **entity.options.get("sensor.private", {}),
+                        "suggested_unit_of_measurement": UnitOfRatio.PARTS_PER_BILLION,
+                    },
+                )
+                registry.async_update_entity(
+                    entity.entity_id, unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION
+                )
+        hass.config_entries.async_update_entry(entry, version=ConfigVersion.V5)
 
     _LOGGER.debug("Migration to version %s successful", entry.version)
 

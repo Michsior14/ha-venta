@@ -150,8 +150,6 @@ class VentaDevice:
         self._session = session
         self._endpoint_definition = None
         self._strategy = None
-        self._settings_lock = asyncio.Lock()
-        self._settings: dict[str, str] = {}
 
         if api_definition_id is not None:
             api_definition = next(
@@ -207,22 +205,11 @@ class VentaDevice:
 
     async def status(self) -> VentaData:
         """Update the Venta device."""
-        data = await self._map_data(
+        return await self._map_data(
             await self._strategy.get_status(
                 self.api_definition.status.method, self.api_definition.status.url
             )
         )
-        if self.api_definition.status.url == "sensordata.json" and not data.is_empty:
-            try:
-                settings = await self._strategy.get_status("GET", "settings.json")
-                if settings and isinstance(settings.get("Settings"), dict):
-                    self._settings = settings["Settings"]
-            except (ClientError, JSONDecodeError, asyncio.TimeoutError) as err:
-                _LOGGER.debug(
-                    "AirSense settings unavailable for %s: %s", self.host, err
-                )
-            data.settings = dict(self._settings)
-        return data
 
     async def action(
         self,
@@ -245,35 +232,6 @@ class VentaDevice:
         await coordinator.async_request_refresh()
 
         return data
-
-    async def set_settings(
-        self,
-        settings: dict[str, str],
-        coordinator: "VentaDataUpdateCoordinator",
-    ) -> None:
-        """Apply, verify and persist AirSense settings serially."""
-        if self.api_definition.status.url != "sensordata.json":
-            raise ValueError("Settings are only supported by AirSense devices.")
-        async with self._settings_lock:
-            response = await self._strategy.send_action(
-                "POST",
-                "settings.json",
-                {"action": "setVariable", "settings": settings},
-            )
-            if not response or any(
-                response.get("Settings", {}).get(key) != value
-                for key, value in settings.items()
-            ):
-                raise ValueError("AirSense did not accept the requested settings.")
-            response = await self._strategy.send_action(
-                "POST", "settings.json", {"action": "saveSettings"}
-            )
-            if not response or any(
-                response.get("Settings", {}).get(key) != value
-                for key, value in settings.items()
-            ):
-                raise ValueError("AirSense did not confirm saving its settings.")
-            await coordinator.async_request_refresh()
 
     def _set_api_definition(self, api_definition: VentaApiDefinition) -> None:
         """Set the api definition defaults."""
@@ -339,6 +297,8 @@ class VentaDataUpdateCoordinator(DataUpdateCoordinator[VentaData]):
                 "Connection failed for %s", self.api.device.host, exc_info=error
             )
             raise UpdateFailed(error) from error
+        except VentaDeviceNotReadyError as error:
+            raise UpdateFailed(str(error)) from error
         except JSONDecodeError as error:
             _LOGGER.debug("Malformed response from %s: %s", self.api.device.host, error)
             data = VentaData(is_empty=True)

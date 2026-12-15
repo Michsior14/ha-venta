@@ -2,39 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+from typing import cast
+
 from homeassistant.components.light import ATTR_BRIGHTNESS, ColorMode, LightEntity
-from homeassistant.const import UnitOfRatio
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .airsense_device import AirSenseDevice
 from .venta import VentaDataUpdateCoordinator
-
-
-def migrate_voc_unit(coordinator: VentaDataUpdateCoordinator) -> None:
-    """Replace HA's cached unitless default without overriding a user's unit."""
-    registry = er.async_get(coordinator.hass)
-    entity_id = registry.async_get_entity_id(
-        "sensor", "venta", f"{coordinator.api.device.mac}-voc"
-    )
-    if not entity_id or not (entry := registry.async_get(entity_id)):
-        return
-    if (
-        entry.unit_of_measurement is not None
-        or "unit_of_measurement" in entry.options.get("sensor", {})
-    ):
-        return
-    registry.async_update_entity_options(
-        entity_id,
-        "sensor.private",
-        {
-            **entry.options.get("sensor.private", {}),
-            "suggested_unit_of_measurement": UnitOfRatio.PARTS_PER_BILLION,
-        },
-    )
-    registry.async_update_entity(
-        entity_id, unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION
-    )
 
 
 class AirSenseEntity(CoordinatorEntity[VentaDataUpdateCoordinator]):
@@ -50,10 +26,10 @@ class AirSenseEntity(CoordinatorEntity[VentaDataUpdateCoordinator]):
 
     async def _set(self, settings: dict[str, str]) -> None:
         """Send only changed fields and surface rejected writes in HA."""
-        if all(self.coordinator.data.settings.get(k) == v for k, v in settings.items()):
-            return
         try:
-            await self.coordinator.api.device.set_settings(settings, self.coordinator)
+            await cast(AirSenseDevice, self.coordinator.api.device).set_settings(
+                settings, self.coordinator
+            )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
 
@@ -70,6 +46,7 @@ class AirSenseLight(AirSenseEntity, LightEntity):
         """Initialize the brightness control."""
         super().__init__(coordinator, "led_strip")
         self._last_brightness = self._percent or 80
+        self._command_lock = asyncio.Lock()
 
     @property
     def _percent(self) -> int:
@@ -88,14 +65,16 @@ class AirSenseLight(AirSenseEntity, LightEntity):
 
     async def async_turn_on(self, **kwargs: int) -> None:
         """Set brightness and persist it on the device."""
-        if ATTR_BRIGHTNESS in kwargs:
-            percent = max(1, min(100, round(kwargs[ATTR_BRIGHTNESS] * 100 / 255)))
-        else:
-            percent = self._percent or self._last_brightness
-        await self._set({"LedBrightness": str(percent)})
-        self._last_brightness = percent
+        async with self._command_lock:
+            if ATTR_BRIGHTNESS in kwargs:
+                percent = max(1, min(100, round(kwargs[ATTR_BRIGHTNESS] * 100 / 255)))
+            else:
+                percent = self._percent or self._last_brightness
+            await self._set({"LedBrightness": str(percent)})
+            self._last_brightness = percent
 
     async def async_turn_off(self, **kwargs: int) -> None:
         """Disable LEDs without disabling any measuring hardware."""
-        self._last_brightness = self._percent or self._last_brightness
-        await self._set({"LedBrightness": "0"})
+        async with self._command_lock:
+            self._last_brightness = self._percent or self._last_brightness
+            await self._set({"LedBrightness": "0"})
