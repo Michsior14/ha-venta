@@ -408,9 +408,8 @@ async def async_setup_switch(
             translation_key=ATTR_CHILD_LOCK,
             entity_category=EntityCategory.CONFIG,
             value_func=lambda data: data.action.get("ChildLock"),
-            action_func=lambda _, is_on: {
-                "ChildLock": is_on,
-                "Action": "control",
+            action_func=lambda data, is_on: {
+                "Action": {**data.action, "ChildLock": is_on},
             },
         ),
     ]

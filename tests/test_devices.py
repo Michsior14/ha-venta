@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from homeassistant.helpers.entity import Entity
 
+from custom_components.venta.const import ATTR_CHILD_LOCK
 from custom_components.venta.venta import VentaData, VentaDeviceType
 
 PLATFORMS = ("binary_sensor", "humidifier", "sensor", "switch", "light", "select")
@@ -166,3 +167,53 @@ async def test_timer_select_shows_disabled_timer(
 
     assert len(timers) == 1
     assert timers[0].current_option == expected
+
+
+@pytest.mark.parametrize(
+    "model",
+    [VentaDeviceType.AP902, VentaDeviceType.AH902, VentaDeviceType.AW902],
+    ids=lambda m: m.name,
+)
+@pytest.mark.parametrize("is_on", [False, True], ids=["off", "on"])
+async def test_professional_child_lock_preserves_v0_action(
+    model: VentaDeviceType, is_on: bool
+) -> None:
+    """Send the complete V0 action, changing only the child lock field."""
+    action = {
+        "Power": True,
+        "FanSpeed": 2,
+        "TargetHum": 50,
+        "Timer": 0,
+        "Boost": False,
+        "SleepMode": False,
+        "ChildLock": not is_on,
+        "Automatic": True,
+        "SysLanguage": 0,
+        "CleanLanguage": 1,
+        "TempUnit": 0,
+        "DisplayLeft": 0,
+        "DisplayRight": 0,
+        "Reset": 0,
+        "ConINet": 3,
+        "DelUser": False,
+    }
+    data = VentaData(action=action.copy())
+    switches = [
+        entity
+        for entity in await _entities(model, data)
+        if entity.__class__.__name__ == "VentaSwitch"
+        and entity.entity_description.key == ATTR_CHILD_LOCK
+    ]
+    assert len(switches) == 1
+    child_lock = switches[0]
+    assert child_lock.is_on is not is_on
+
+    if is_on:
+        await child_lock.async_turn_on()
+    else:
+        await child_lock.async_turn_off()
+
+    child_lock.coordinator.api.device.action.assert_awaited_once_with(
+        {"Action": {**action, "ChildLock": is_on}}, child_lock.coordinator
+    )
+    assert data.action == action
