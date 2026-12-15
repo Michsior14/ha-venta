@@ -157,9 +157,6 @@
       },
       "hepa_filter_time_to_replace": {
         "name": "Replace HEPA filter in"
-      },
-      "airsense_voc": {
-        "name": "VOC"
       }
     },
     "binary_sensor": {
