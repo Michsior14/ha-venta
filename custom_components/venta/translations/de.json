@@ -84,22 +84,22 @@
         "name": "Warnungen"
       },
       "particles_0_3": {
-        "name": "Partikelanzahl (0,3 µm)"
+        "name": "Partikelzahl (0,3µ)"
       },
       "particles_0_5": {
-        "name": "Partikelanzahl (0,5 µm)"
+        "name": "Partikelzahl (0,5µ)"
       },
       "particles_1_0": {
-        "name": "Partikelanzahl (1,0 µm)"
+        "name": "Partikelzahl (1,0µ)"
       },
       "particles_2_5": {
-        "name": "Partikelanzahl (2,5 µm)"
+        "name": "Partikelanzahl (2,5µ)"
       },
       "particles_5_0": {
-        "name": "Partikelanzahl (5,0 µm)"
+        "name": "Partikelanzahl (5µ)"
       },
       "particles_10": {
-        "name": "Partikelanzahl (10 µm)"
+        "name": "Partikelzahl (10µ)"
       },
       "pm_1_0": {
         "name": "PM1.0"
@@ -114,7 +114,7 @@
         "name": "CO2"
       },
       "voc": {
-        "name": "VOC"
+        "name": "VOCs"
       },
       "hcho": {
         "name": "Formaldehyd"
