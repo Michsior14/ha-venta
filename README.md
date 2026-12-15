@@ -60,6 +60,12 @@ This integration has been tested with the following models based on their underl
     * Service/Cleaning Reminders (Time remaining)
     * Device Status & Errors
 
+### AirSense ECO (AS100) and PRO (AS150)
+
+Both AirSense models expose temperature, humidity and VOC concentration in ppb. The PRO also exposes CO₂, formaldehyde in ppb, calculated PM1.0/PM2.5/PM10 concentrations and particle counts. Valid zero readings are retained. Toluene is exposed only when the firmware actually supplies that measurement.
+
+When the firmware provides `LedBrightness`, the integration adds an LED-strip light with on/off and brightness controls. This preserves the device's air-quality color indication; it does not override its colors or thresholds. The shared controls are covered by tests for both models; the AS150 has also been tested on hardware.
+
 ## Prerequisites
 
 1.  **Device Setup:** Your Venta device must be successfully set up using the appropriate Venta mobile app (potentially the older "Venta Control" app for non-Tuya devices) and connected to your local Wi-Fi network.
