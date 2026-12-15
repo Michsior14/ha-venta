@@ -3,12 +3,15 @@
 import asyncio
 from datetime import timedelta
 from importlib import import_module
+from json import JSONDecodeError
 from unittest.mock import AsyncMock, MagicMock, call
 
 import pytest
 from aiohttp import ClientConnectionError
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import UnitOfRatio
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.restore_state import RestoredExtraData
 
 from custom_components.venta.airsense import AirSenseLight
 from custom_components.venta.airsense_device import (
@@ -18,7 +21,6 @@ from custom_components.venta.airsense_device import (
 from custom_components.venta.venta import (
     API_DEFINITIONS,
     VentaData,
-    VentaDeviceNotReadyError,
 )
 
 
@@ -151,13 +153,16 @@ async def test_airsense_voc_ppb_without_rescaling(air, model, value):
 
 @pytest.mark.parametrize("model", ["100", "150"])
 @pytest.mark.parametrize("supported", [False, True])
-async def test_airsense_led_capability(air, model, supported):
+async def test_airsense_led_capability(air, air_device, model, supported):
+    air.api.device = air_device
+    air_device._settings_loaded = True
     if not supported:
         air.data.settings.pop("LedBrightness")
     add = MagicMock()
     await import_module(f"custom_components.venta.devices.{model}").async_setup_light(
         air, add
     )
+    air.async_add_listener.assert_not_called()
     if supported:
         assert isinstance(add.call_args.args[0][0], AirSenseLight)
     else:
@@ -264,38 +269,134 @@ async def test_failed_poll_retains_confirmed_led_state(writable_air):
     assert device._strategy.send_action.await_count == 4
 
 
-@pytest.mark.parametrize("model", ["100", "150"])
-@pytest.mark.parametrize(
-    "failed_read", [None, {}, {"Settings": None}, ClientConnectionError()]
-)
-async def test_failed_initial_settings_read_retries_discovery(
-    mock_coordinator, air_device, model, failed_read
-):
-    """Retry setup after unknown capabilities, then discover the supported light."""
+def _settings_device(mock_coordinator, air_device, model, settings_reads):
+    """Serve measurements normally and the given settings reads in order."""
     device = mock_coordinator.api.device = air_device
     device.api_definition = next(
         d for d in API_DEFINITIONS if d.status.url == "sensordata.json"
     )
     device._strategy = MagicMock()
-    settings_reads = iter([failed_read, {"Settings": {"LedBrightness": "80"}}])
+    reads = iter(settings_reads)
 
     async def read(method, url):
         if url == "settings.json":
-            result = next(settings_reads)
+            result = next(reads)
             if isinstance(result, Exception):
                 raise result
             return result
-        return {"Header": {"MacAdress": "AA", "DeviceType": int(model)}}
+        return {
+            "Header": {"MacAdress": "AA", "DeviceType": int(model)},
+            "Measure": {"Voc": 42},
+        }
 
     device._strategy.get_status = AsyncMock(side_effect=read)
-    with pytest.raises(VentaDeviceNotReadyError):
-        await device.init()
-    mock_coordinator.data = await device.status()
+    return device
+
+
+@pytest.mark.parametrize("model", ["100", "150"])
+@pytest.mark.parametrize(
+    "failed_read",
+    [
+        None,
+        ClientConnectionError(),
+        asyncio.TimeoutError(),
+        JSONDecodeError("bad", "", 0),
+        {},
+        {"Settings": None},
+    ],
+)
+async def test_unreadable_settings_keep_measurements_and_retry_discovery(
+    mock_coordinator, air_device, model, failed_read
+):
+    """Settings are optional: sensors work, and the light is added once readable."""
+    device = _settings_device(
+        mock_coordinator,
+        air_device,
+        model,
+        [failed_read, failed_read, {"Settings": {"LedBrightness": "80"}}],
+    )
+    await device.init()
+    mock_coordinator.data = await device.status()  # the first coordinator refresh
+    assert mock_coordinator.data.measure == {"Voc": 42}
+    assert mock_coordinator.data.settings == {}
+    assert device.settings_supported is None
     add = MagicMock()
     await import_module(f"custom_components.venta.devices.{model}").async_setup_light(
         mock_coordinator, add
     )
+    add.assert_not_called()
+    discover = mock_coordinator.async_add_listener.call_args.args[0]
+    unsub = mock_coordinator.async_add_listener.return_value
+    discover()
+    add.assert_not_called()
+    unsub.assert_not_called()
+    mock_coordinator.data = await device.status()
+    discover()
     assert isinstance(add.call_args.args[0][0], AirSenseLight)
+    unsub.assert_called_once_with()
+
+
+@pytest.mark.parametrize("model", ["100", "150"])
+@pytest.mark.parametrize("answer", [JSONDecodeError("bad", "", 0), {}])
+async def test_firmware_without_settings_stays_usable(
+    mock_coordinator, air_device, model, answer
+):
+    """Repeated definite answers mean no settings: no light, and no more reads."""
+    device = _settings_device(mock_coordinator, air_device, model, [answer] * 3)
+
+    def settings_reads() -> int:
+        return sum(
+            c.args[1] == "settings.json"
+            for c in device._strategy.get_status.await_args_list
+        )
+
+    await device.init()
+    for _ in range(2):
+        assert (await device.status()).measure == {"Voc": 42}
+    assert device.settings_supported is False
+    assert settings_reads() == 3
+    mock_coordinator.data = await device.status()
+    assert mock_coordinator.data.measure == {"Voc": 42}
+    assert settings_reads() == 3
+    add = MagicMock()
+    await import_module(f"custom_components.venta.devices.{model}").async_setup_light(
+        mock_coordinator, add
+    )
+    add.assert_not_called()
+    mock_coordinator.async_add_listener.assert_not_called()
+
+
+async def test_sporadic_bad_settings_reply_does_not_disable_light(
+    mock_coordinator, air_device
+):
+    """A few bad replies in a row are not mistaken for missing support."""
+    reads = [{}, {}, {"Settings": {"LedBrightness": "80"}}, {}, {}, {}, {}]
+    device = _settings_device(mock_coordinator, air_device, "150", reads)
+    for _ in reads:
+        data = await device.status()
+    assert device.settings_supported is True
+    assert data.settings == {"LedBrightness": "80"}
+
+
+async def test_slow_settings_do_not_block_measurements(
+    mock_coordinator, air_device, monkeypatch
+):
+    """A hanging settings endpoint times out on its own."""
+    monkeypatch.setattr(
+        "custom_components.venta.airsense_device.SETTINGS_READ_TIMEOUT", 0.01
+    )
+    device = _settings_device(mock_coordinator, air_device, "150", [])
+    read = device._strategy.get_status.side_effect
+
+    async def slow(method, url):
+        if url == "settings.json":
+            await asyncio.sleep(10)
+        return await read(method, url)
+
+    device._strategy.get_status.side_effect = slow
+    data = await asyncio.wait_for(device.status(), timeout=2)
+    assert data.measure == {"Voc": 42} and data.settings == {}
+    assert device.settings_supported is None
 
 
 @pytest.mark.parametrize("model", ["100", "150"])
@@ -303,17 +404,76 @@ async def test_successful_settings_read_without_led_is_unsupported(
     mock_coordinator, air_device, model
 ):
     """An explicit response without brightness does not create a light."""
-    device = mock_coordinator.api.device = air_device
-    device.api_definition = next(
-        d for d in API_DEFINITIONS if d.status.url == "sensordata.json"
-    )
-    device._strategy = MagicMock()
-    device._strategy.get_status = AsyncMock(
-        side_effect=[{"Measure": {"Voc": 42}}, {"Settings": {}}]
-    )
+    device = _settings_device(mock_coordinator, air_device, model, [{"Settings": {}}])
     mock_coordinator.data = await device.status()
     add = MagicMock()
     await import_module(f"custom_components.venta.devices.{model}").async_setup_light(
         mock_coordinator, add
     )
     add.assert_not_called()
+    mock_coordinator.async_add_listener.assert_not_called()
+
+
+@pytest.mark.parametrize("model", ["100", "150"])
+async def test_toluene_reports_ppb(air, model):
+    """The optional Toluene sensor is a valid VOC sensor with a unit."""
+    air.data.measure["Toluene"] = 1.2
+    add = MagicMock()
+    await import_module(f"custom_components.venta.devices.{model}").async_setup_sensor(
+        air, add
+    )
+    toluene = next(
+        e for e in add.call_args.args[0] if e.entity_description.key == "toluene"
+    )
+    assert toluene.native_unit_of_measurement == UnitOfRatio.PARTS_PER_BILLION
+    assert toluene.device_class is SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS
+
+
+@pytest.mark.parametrize(
+    "error", [ValueError("rejected"), ClientConnectionError(), asyncio.TimeoutError()]
+)
+async def test_failed_led_write_is_reported_to_the_user(air, error):
+    air.api.device.set_settings.side_effect = error
+    light = AirSenseLight(air)
+    with pytest.raises(HomeAssistantError):
+        await light.async_turn_off()
+    with pytest.raises(HomeAssistantError):
+        await light.async_turn_on(brightness=10)
+
+
+async def test_light_follows_brightness_changed_on_the_device(air):
+    """The restored/last brightness tracks the device, not only HA commands."""
+    light = AirSenseLight(air)
+    light.async_write_ha_state = MagicMock()
+    air.data.settings["LedBrightness"] = "30"
+    light._handle_coordinator_update()
+    air.data.settings["LedBrightness"] = "0"
+    light._handle_coordinator_update()
+    assert not light.is_on
+    await light.async_turn_on()
+    air.api.device.set_settings.assert_awaited_with({"LedBrightness": "30"}, air)
+
+
+@pytest.mark.parametrize(
+    ("device_percent", "stored", "expected"),
+    [("0", 40, "40"), ("0", None, "80"), ("0", 500, "80"), ("60", 40, "60")],
+)
+async def test_last_brightness_is_restored_only_when_device_is_off(
+    air, device_percent, stored, expected
+):
+    air.data.settings["LedBrightness"] = device_percent
+    light = AirSenseLight(air)
+    light.async_get_last_extra_data = AsyncMock(
+        return_value=None
+        if stored is None
+        else RestoredExtraData({"last_brightness": stored})
+    )
+    await light.async_added_to_hass()
+    assert light.extra_restore_state_data.as_dict() == {
+        "last_brightness": int(expected)
+    }
+    if device_percent == "0":
+        await light.async_turn_on()
+        air.api.device.set_settings.assert_awaited_with(
+            {"LedBrightness": expected}, air
+        )

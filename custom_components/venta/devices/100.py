@@ -11,8 +11,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from ..airsense import AirSenseLight
-
+from ..airsense import async_setup_airsense_light
 from ..const import (
     ATTR_HUMIDITY,
     ATTR_TOLUENE,
@@ -77,6 +76,7 @@ async def async_setup_sensor(
                 key=ATTR_TOLUENE,
                 translation_key=ATTR_TOLUENE,
                 device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
+                native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
                 state_class=SensorStateClass.MEASUREMENT,
                 value_func=lambda coordinator: coordinator.data.measure.get("Toluene"),
             )
@@ -97,8 +97,7 @@ async def async_setup_light(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up LED brightness when the AS100 firmware exposes it."""
-    if "LedBrightness" in coordinator.data.settings:
-        async_add_entities([AirSenseLight(coordinator)])
+    await async_setup_airsense_light(coordinator, async_add_entities)
 
 
 async def async_setup_select(

@@ -12,7 +12,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from ..airsense import AirSenseLight
+from ..airsense import async_setup_airsense_light
 from ..const import (
     ATTR_CO2,
     ATTR_HCHO,
@@ -143,6 +143,12 @@ async def async_setup_sensor(
             value_func=lambda coordinator: coordinator.data.measure.get("Particles0u5"),
         ),
         VentaSensorEntityDescription(
+            key=ATTR_PARTICLES_1_0,
+            translation_key=ATTR_PARTICLES_1_0,
+            state_class=SensorStateClass.MEASUREMENT,
+            value_func=lambda coordinator: coordinator.data.measure.get("Particles1u0"),
+        ),
+        VentaSensorEntityDescription(
             key=ATTR_PARTICLES_2_5,
             translation_key=ATTR_PARTICLES_2_5,
             state_class=SensorStateClass.MEASUREMENT,
@@ -161,20 +167,13 @@ async def async_setup_sensor(
             value_func=lambda coordinator: coordinator.data.measure.get("Particles10u"),
         ),
     ]
-    descriptions.append(
-        VentaSensorEntityDescription(
-            key=ATTR_PARTICLES_1_0,
-            translation_key=ATTR_PARTICLES_1_0,
-            state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: coordinator.data.measure.get("Particles1u0"),
-        )
-    )
     if "Toluene" in coordinator.data.measure:
         descriptions.append(
             VentaSensorEntityDescription(
                 key=ATTR_TOLUENE,
                 translation_key=ATTR_TOLUENE,
                 device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
+                native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
                 state_class=SensorStateClass.MEASUREMENT,
                 value_func=lambda coordinator: coordinator.data.measure.get("Toluene"),
             )
@@ -195,8 +194,7 @@ async def async_setup_light(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up the AirSense LED brightness control."""
-    if "LedBrightness" in coordinator.data.settings:
-        async_add_entities([AirSenseLight(coordinator)])
+    await async_setup_airsense_light(coordinator, async_add_entities)
 
 
 async def async_setup_select(

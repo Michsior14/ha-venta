@@ -10,14 +10,18 @@ from json import JSONDecodeError
 from aiohttp import ClientError, ClientSession
 
 from .venta import (
+    API_DEFINITIONS,
     VentaData,
     VentaDataUpdateCoordinator,
     VentaDevice,
-    VentaDeviceNotReadyError,
 )
 
 _LOGGER = logging.getLogger(__name__)
-AIRSENSE_API_DEFINITION_ID = "3/sensordata.json/None"
+AIRSENSE_API_DEFINITION_ID = next(
+    d.id for d in API_DEFINITIONS if d.status.url == "sensordata.json"
+)
+SETTINGS_READ_TIMEOUT = 5
+SETTINGS_UNSUPPORTED_AFTER = 3
 
 
 class AirSenseDevice(VentaDevice):
@@ -35,27 +39,53 @@ class AirSenseDevice(VentaDevice):
         self._settings_lock = asyncio.Lock()
         self._settings: dict[str, str] = {}
         self._settings_loaded = False
+        self._settings_misses = 0
+
+    @property
+    def settings_supported(self) -> bool | None:
+        """Return whether the firmware has settings, or None while unknown."""
+        if self._settings_loaded:
+            return True
+        if self._settings_misses >= SETTINGS_UNSUPPORTED_AFTER:
+            return False
+        return None
 
     async def status(self) -> VentaData:
-        """Update the Venta device."""
+        """Update the Venta device.
+
+        Settings are optional: the measurements stay available when the
+        settings cannot be read.
+        """
         data = await super().status()
         if not data.is_empty:
             async with self._settings_lock:
-                try:
-                    settings = await self._strategy.get_status("GET", "settings.json")
-                    if settings and isinstance(settings.get("Settings"), dict):
-                        self._settings = settings["Settings"]
-                        self._settings_loaded = True
-                except (ClientError, JSONDecodeError, asyncio.TimeoutError) as err:
-                    _LOGGER.debug(
-                        "AirSense settings unavailable for %s: %s", self.host, err
-                    )
-                if not self._settings_loaded:
-                    raise VentaDeviceNotReadyError(
-                        f"AirSense settings unavailable for {self.host}"
-                    )
+                await self._read_settings()
                 data.settings = dict(self._settings)
         return data
+
+    async def _read_settings(self) -> None:
+        """Refresh the settings cache, keeping the last settings on failure."""
+        if self.settings_supported is False:
+            return
+        try:
+            async with asyncio.timeout(SETTINGS_READ_TIMEOUT):
+                response = await self._strategy.get_status("GET", "settings.json")
+        except (ClientError, asyncio.TimeoutError) as err:
+            _LOGGER.debug("AirSense settings unavailable for %s: %s", self.host, err)
+            return
+        except JSONDecodeError as err:
+            _LOGGER.debug("AirSense settings malformed for %s: %s", self.host, err)
+            self._settings_misses += 1
+            return
+        if response is None:
+            return
+        settings = response.get("Settings")
+        if isinstance(settings, dict):
+            self._settings = settings
+            self._settings_loaded = True
+            self._settings_misses = 0
+        else:
+            self._settings_misses += 1
 
     async def set_settings(
         self,

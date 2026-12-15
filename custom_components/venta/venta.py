@@ -297,8 +297,6 @@ class VentaDataUpdateCoordinator(DataUpdateCoordinator[VentaData]):
                 "Connection failed for %s", self.api.device.host, exc_info=error
             )
             raise UpdateFailed(error) from error
-        except VentaDeviceNotReadyError as error:
-            raise UpdateFailed(str(error)) from error
         except JSONDecodeError as error:
             _LOGGER.debug("Malformed response from %s: %s", self.api.device.host, error)
             data = VentaData(is_empty=True)
