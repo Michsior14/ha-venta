@@ -210,7 +210,7 @@ async def test_led_commands_without_a_followup_poll(writable_air):
     writes = coordinator.api.device._strategy.send_action
     assert writes.await_count == 10
     await light.async_turn_on(brightness=128)
-    assert writes.await_count == 10
+    assert writes.await_count == 12  # the cache may be outdated, so always write
 
 
 async def test_overlapping_led_commands_preserve_order(writable_air):
@@ -313,9 +313,10 @@ async def test_unreadable_settings_keep_measurements_and_retry_discovery(
         mock_coordinator,
         air_device,
         model,
-        [failed_read, failed_read, {"Settings": {"LedBrightness": "80"}}],
+        [failed_read, {"Settings": {"LedBrightness": "80"}}],
     )
     await device.init()
+    device._strategy.get_status.assert_awaited_once()  # measurements only
     mock_coordinator.data = await device.status()  # the first coordinator refresh
     assert mock_coordinator.data.measure == {"Voc": 42}
     assert mock_coordinator.data.settings == {}
@@ -351,7 +352,8 @@ async def test_firmware_without_settings_stays_usable(
         )
 
     await device.init()
-    for _ in range(2):
+    assert settings_reads() == 0
+    for _ in range(3):
         assert (await device.status()).measure == {"Voc": 42}
     assert device.settings_supported is False
     assert settings_reads() == 3
@@ -477,3 +479,165 @@ async def test_last_brightness_is_restored_only_when_device_is_off(
         air.api.device.set_settings.assert_awaited_with(
             {"LedBrightness": expected}, air
         )
+
+
+async def test_same_led_value_is_written_when_device_changed_behind_ha(writable_air):
+    """The cache can be outdated, e.g. after a change in the Venta app."""
+    coordinator, physical = writable_air
+    physical["LedBrightness"] = "0"
+    light = AirSenseLight(coordinator)
+    await light.async_turn_on(brightness=204)
+    assert physical["LedBrightness"] == "80"
+
+
+async def test_failed_save_does_not_block_a_retry(writable_air):
+    """A rejected save must not make the next identical command a no-op."""
+    coordinator, physical = writable_air
+    device = coordinator.api.device
+    send = device._strategy.send_action.side_effect
+    fail = {"save": True}
+
+    async def flaky(method, url, payload):
+        if payload["action"] == "saveSettings" and fail["save"]:
+            fail["save"] = False
+            return {"Settings": {"LedBrightness": "80"}}
+        return await send(method, url, payload)
+
+    device._strategy.send_action.side_effect = flaky
+    light = AirSenseLight(coordinator)
+    with pytest.raises(HomeAssistantError):
+        await light.async_turn_off()
+    assert light.is_on  # the cache is only updated by a confirmed save
+    await light.async_turn_off()
+    assert not light.is_on and physical["LedBrightness"] == "0"
+
+
+@pytest.mark.parametrize("bad", [{}, {"LedBrightness": "x"}, {"LedBrightness": None}])
+async def test_reply_without_valid_brightness_keeps_the_last_one(
+    mock_coordinator, air_device, bad
+):
+    reads = [{"Settings": {"LedBrightness": "80"}}, {"Settings": bad}]
+    device = _settings_device(mock_coordinator, air_device, "150", reads)
+    await device.status()
+    data = await device.status()
+    assert data.settings == {"LedBrightness": "80"}
+    mock_coordinator.data = data
+    assert AirSenseLight(mock_coordinator).brightness == 204
+
+
+async def test_invalid_first_brightness_does_not_create_a_light(
+    mock_coordinator, air_device
+):
+    device = _settings_device(
+        mock_coordinator, air_device, "150", [{"Settings": {"LedBrightness": "x"}}]
+    )
+    mock_coordinator.data = await device.status()
+    assert mock_coordinator.data.settings == {}
+    add = MagicMock()
+    await import_module("custom_components.venta.devices.150").async_setup_light(
+        mock_coordinator, add
+    )
+    add.assert_not_called()
+
+
+async def test_light_is_unavailable_without_brightness(air):
+    light = AirSenseLight(air)
+    light.async_write_ha_state = MagicMock()
+    air.data.settings.pop("LedBrightness")
+    assert not light.available
+    light._handle_coordinator_update()
+    light.async_write_ha_state.assert_called_once()
+
+
+@pytest.mark.parametrize("shape", [[], "settings", 5])
+async def test_non_mapping_settings_read_keeps_measurements(
+    mock_coordinator, air_device, shape
+):
+    device = _settings_device(
+        mock_coordinator,
+        air_device,
+        "150",
+        [{"Settings": {"LedBrightness": "80"}}, shape],
+    )
+    await device.status()
+    data = await device.status()
+    assert data.measure == {"Voc": 42}
+    assert data.settings == {"LedBrightness": "80"}
+
+
+@pytest.mark.parametrize("reply", [None, [], {"Settings": None}, {"Settings": []}])
+@pytest.mark.parametrize("step", ["setVariable", "saveSettings"])
+async def test_malformed_write_reply_is_a_rejected_write(writable_air, reply, step):
+    coordinator, physical = writable_air
+    device = coordinator.api.device
+    send = device._strategy.send_action.side_effect
+
+    async def malformed(method, url, payload):
+        if payload["action"] == step:
+            return reply
+        return await send(method, url, payload)
+
+    device._strategy.send_action.side_effect = malformed
+    with pytest.raises(HomeAssistantError):
+        await AirSenseLight(coordinator).async_turn_off()
+
+
+async def test_stalled_write_times_out_and_releases_the_lock(writable_air, monkeypatch):
+    monkeypatch.setattr(
+        "custom_components.venta.airsense_device.SETTINGS_WRITE_TIMEOUT", 0.01
+    )
+    coordinator, physical = writable_air
+    device = coordinator.api.device
+    send = device._strategy.send_action.side_effect
+    stall = {"on": True}
+
+    async def stalled(method, url, payload):
+        if stall["on"]:
+            await asyncio.sleep(10)
+        return await send(method, url, payload)
+
+    device._strategy.send_action.side_effect = stalled
+    light = AirSenseLight(coordinator)
+    with pytest.raises(HomeAssistantError):
+        await light.async_turn_off()
+    stall["on"] = False
+    await light.async_turn_off()
+    assert physical["LedBrightness"] == "0"
+
+
+async def test_polling_does_not_wait_for_a_pending_write(writable_air):
+    coordinator, physical = writable_air
+    device = coordinator.api.device
+    started, release = asyncio.Event(), asyncio.Event()
+    send = device._strategy.send_action.side_effect
+
+    async def blocked(method, url, payload):
+        started.set()
+        await release.wait()
+        return await send(method, url, payload)
+
+    device._strategy.send_action.side_effect = blocked
+    device._strategy.get_status = AsyncMock(
+        return_value={"Header": {"DeviceType": 150}, "Measure": {"Voc": 42}}
+    )
+    write = asyncio.create_task(AirSenseLight(coordinator).async_turn_off())
+    await started.wait()
+    data = await asyncio.wait_for(device.status(), timeout=1)
+    assert data.measure == {"Voc": 42}
+    assert data.settings["LedBrightness"] == "80"
+    assert device._strategy.get_status.await_count == 1  # no settings read
+    release.set()
+    await write
+
+
+async def test_newer_observed_brightness_is_not_overwritten_by_a_finishing_command(air):
+    light = AirSenseLight(air)
+    light.async_write_ha_state = MagicMock()
+
+    async def refresh_observes_30(settings, coordinator):
+        air.data.settings["LedBrightness"] = "30"
+        light._handle_coordinator_update()
+
+    air.api.device.set_settings.side_effect = refresh_observes_30
+    await light.async_turn_on(brightness=204)
+    assert light.extra_restore_state_data.as_dict() == {"last_brightness": 30}

@@ -314,7 +314,14 @@ async def test_device_v3_sensordata_has_no_action(
     await device.init()
 
     assert device.mac == MAC
-    assert http_server.requests[-1]["method"] == "GET"
+    assert [(r["method"], r["path"]) for r in http_server.requests] == [
+        ("GET", "/sensordata.json")
+    ]
+    await device.status()
+    assert [(r["method"], r["path"]) for r in http_server.requests[1:]] == [
+        ("GET", "/sensordata.json"),
+        ("GET", "/settings.json"),
+    ]
     with pytest.raises(ValueError, match="not supported"):
         await device.action({"Action": {"Power": True}}, MagicMock())
 

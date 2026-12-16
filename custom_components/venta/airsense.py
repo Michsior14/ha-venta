@@ -14,12 +14,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .airsense_device import AirSenseDevice
+from .airsense_device import LED_BRIGHTNESS, AirSenseDevice
 from .const import ATTR_LED_STRIP
 from .venta import VentaDataUpdateCoordinator
 from .venta_entity import VentaLightEntityDescription
 
-LED_BRIGHTNESS = "LedBrightness"
 DEFAULT_BRIGHTNESS = 80
 MAX_BRIGHTNESS = 100
 
@@ -120,6 +119,11 @@ class AirSenseLight(
         return AirSenseLightExtraData(self._last_brightness)
 
     @property
+    def available(self) -> bool:
+        """Return whether the device reports its LED brightness."""
+        return super().available and LED_BRIGHTNESS in self.coordinator.data.settings
+
+    @property
     def _percent(self) -> int:
         """Return the device's percent brightness."""
         return max(
@@ -139,7 +143,7 @@ class AirSenseLight(
     @callback
     def _handle_coordinator_update(self) -> None:
         """Remember the last lit brightness, whoever changed it."""
-        if self._percent:
+        if self.available and self._percent:
             self._last_brightness = self._percent
         super()._handle_coordinator_update()
 
@@ -152,7 +156,6 @@ class AirSenseLight(
         else:
             percent = self._percent or self._last_brightness
         await self._set_brightness(percent)
-        self._last_brightness = percent
 
     async def async_turn_off(self, **kwargs: int) -> None:
         """Disable LEDs without disabling any measuring hardware."""
