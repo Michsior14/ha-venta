@@ -10,11 +10,40 @@ from custom_components.venta.utils import (
     get_from_list,
     needs_maintenance,
     retry_on_timeout,
+    skip_zeros,
     venta_temperature_unit,
     venta_time_to_days_left,
     venta_time_to_minutes,
     warning_flag,
 )
+
+
+class TestSkipZeros:
+    """Tests for skip_zeros function."""
+
+    def test_skip_zeros_with_zero(self) -> None:
+        """Test that zero values return None."""
+        assert skip_zeros(0) is None
+
+    def test_skip_zeros_with_none(self) -> None:
+        """Test that None values return None."""
+        assert skip_zeros(None) is None
+
+    def test_skip_zeros_with_non_zero_int(self) -> None:
+        """Test that non-zero integers are returned."""
+        assert skip_zeros(42) == 42
+        assert skip_zeros(-1) == -1
+
+    def test_skip_zeros_with_string(self) -> None:
+        """Test that string values are returned."""
+        assert skip_zeros("test") == "test"
+        assert skip_zeros("") == ""
+
+    def test_skip_zeros_with_bool(self) -> None:
+        """Test that boolean values are returned correctly."""
+        assert skip_zeros(True) is True
+        # Note: False == 0 in Python, so it returns None
+        assert skip_zeros(False) is None
 
 
 class TestVentaTimeToMinutes:

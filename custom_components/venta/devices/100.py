@@ -17,6 +17,7 @@ from ..const import (
     ATTR_TOLUENE,
     ATTR_VOC,
 )
+from ..utils import skip_zeros
 from ..venta import VentaDataUpdateCoordinator
 from ..venta_entity import (
     VentaSensor,
@@ -67,7 +68,9 @@ async def async_setup_sensor(
             device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
             state_class=SensorStateClass.MEASUREMENT,
             native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
-            value_func=lambda coordinator: coordinator.data.measure.get("Voc"),
+            value_func=lambda coordinator: skip_zeros(
+                coordinator.data.measure.get("Voc")
+            ),
         ),
     ]
     if "Toluene" in coordinator.data.measure:

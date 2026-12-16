@@ -66,7 +66,8 @@ async def test_real_firmware_has_no_phantom_toluene(air):
     assert "toluene" not in sensors
     assert sensors["particles_1_0"].native_value == 7
     assert sensors["pm_1_0"].native_value == 0  # valid calculated zero must beat raw 9
-    assert sensors["voc"].native_value == 0
+    assert sensors["voc"].native_value is None  # a false 0 reading, see issue #18
+    assert sensors["co2"].native_value == 1500
     assert (
         sensors["voc"].device_class
         is SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS
@@ -74,7 +75,13 @@ async def test_real_firmware_has_no_phantom_toluene(air):
     assert sensors["voc"].native_unit_of_measurement == UnitOfRatio.PARTS_PER_BILLION
     assert sensors["voc"].state_class is SensorStateClass.MEASUREMENT
     assert sensors["voc"].unique_id == f"{air.api.device.mac}-voc"
-    assert sensors["hcho"].native_value == 0
+    assert sensors["hcho"].native_value is None
+    air.data.measure["Co2"] = 0
+    await import_module("custom_components.venta.devices.150").async_setup_sensor(
+        air, add
+    )
+    co2 = next(e for e in add.call_args.args[0] if e.entity_description.key == "co2")
+    assert co2.native_value is None
     air.data.measure["Toluene"] = 1.2
     await import_module("custom_components.venta.devices.150").async_setup_sensor(
         air, add
@@ -129,8 +136,8 @@ async def test_settings_write_verified_before_save(air_device):
 
 
 @pytest.mark.parametrize("model", ["100", "150"])
-@pytest.mark.parametrize("value", [0, 42.5])
-async def test_airsense_voc_ppb_without_rescaling(air, model, value):
+@pytest.mark.parametrize(("value", "expected"), [(0, None), (42.5, 42.5)])
+async def test_airsense_voc_ppb_without_rescaling(air, model, value, expected):
     air.data.measure["Voc"] = value
     add = MagicMock()
     await import_module(f"custom_components.venta.devices.{model}").async_setup_sensor(
@@ -139,7 +146,7 @@ async def test_airsense_voc_ppb_without_rescaling(air, model, value):
     sensors = {e.entity_description.key: e for e in add.call_args.args[0]}
     voc = sensors["voc"]
     assert voc.entity_description.translation_key == "voc"
-    assert voc.native_value == value
+    assert voc.native_value == expected
     assert voc.native_unit_of_measurement == UnitOfRatio.PARTS_PER_BILLION
     assert voc.device_class is SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS
     assert "toluene" not in sensors
