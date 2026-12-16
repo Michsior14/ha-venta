@@ -1,3 +1,11 @@
+## [0.11.9](https://github.com/Michsior14/ha-venta/compare/v0.11.8...v0.11.9) (2026-12-16)
+
+
+### Bug Fixes
+
+* airsense devices support ([#89](https://github.com/Michsior14/ha-venta/issues/89)) ([bca0704](https://github.com/Michsior14/ha-venta/commit/bca0704a0089c01f3f3ecf6bf6b2a73955ca31d4))
+* **l10n:** update translations ([#90](https://github.com/Michsior14/ha-venta/issues/90)) ([03ef801](https://github.com/Michsior14/ha-venta/commit/03ef801b10e52a41e7bdff5df298ebb9da25ccd2))
+
 ## [0.11.8](https://github.com/Michsior14/ha-venta/compare/v0.11.7...v0.11.8) (2026-12-13)
 
 
@@ -31,11 +39,4 @@
 
 * properly support config flows on HA 2025.12+ ([ccac733](https://github.com/Michsior14/ha-venta/commit/ccac7335da700ecf98e2f3e7d839a91a93fb9c41))
 * update ha and python ([cc89525](https://github.com/Michsior14/ha-venta/commit/cc89525c9c4f93ac3f3d8fc84aa80ce7adcccacc))
-
-## [0.11.4](https://github.com/Michsior14/ha-venta/compare/v0.11.3...v0.11.4) (2025-01-24)
-
-
-### Bug Fixes
-
-* gracefully retries on failed actions ([#81](https://github.com/Michsior14/ha-venta/issues/81)) ([09d6c53](https://github.com/Michsior14/ha-venta/commit/09d6c53d28da81293e06e4f3c9f17021425ca022)), closes [#79](https://github.com/Michsior14/ha-venta/issues/79)
 
