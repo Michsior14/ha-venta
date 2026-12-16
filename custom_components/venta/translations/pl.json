@@ -84,22 +84,22 @@
         "name": "Ostrzeżenia"
       },
       "particles_0_3": {
-        "name": "Liczba cząstek (0,3u)"
+        "name": "Liczba cząstek (0,3 µm)"
       },
       "particles_0_5": {
-        "name": "Liczba cząstek (0,5u)"
+        "name": "Liczba cząstek (0,5 µm)"
       },
       "particles_1_0": {
-        "name": "Liczba cząstek (1,0u)"
+        "name": "Liczba cząstek (1,0 µm)"
       },
       "particles_2_5": {
-        "name": "Liczba cząstek (2,5u)"
+        "name": "Liczba cząstek (2,5 µm)"
       },
       "particles_5_0": {
-        "name": "Liczba cząstek (5u)"
+        "name": "Liczba cząstek (5,0 µm)"
       },
       "particles_10": {
-        "name": "Liczba cząstek (10u)"
+        "name": "Liczba cząstek (10 µm)"
       },
       "pm_1_0": {
         "name": "PM1.0"
