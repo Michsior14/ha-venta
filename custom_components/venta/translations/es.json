@@ -84,22 +84,22 @@
         "name": "Advertencias"
       },
       "particles_0_3": {
-        "name": "Recuento de partículas (0,3u)"
+        "name": "Recuento de partículas (0,3 µm)"
       },
       "particles_0_5": {
-        "name": "Recuento de partículas (0,5u)"
+        "name": "Recuento de partículas (0,5 µm)"
       },
       "particles_1_0": {
-        "name": "Recuento de partículas (1,0u)"
+        "name": "Recuento de partículas (1,0 µm)"
       },
       "particles_2_5": {
-        "name": "Recuento de partículas (2,5u)"
+        "name": "Recuento de partículas (2,5 µm)"
       },
       "particles_5_0": {
-        "name": "Recuento de partículas (5u)"
+        "name": "Recuento de partículas (5,0 µm)"
       },
       "particles_10": {
-        "name": "Recuento de partículas (10u)"
+        "name": "Recuento de partículas (10 µm)"
       },
       "pm_1_0": {
         "name": "PM1.0"
