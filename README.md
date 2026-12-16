@@ -60,6 +60,14 @@ This integration has been tested with the following models based on their underl
     * Service/Cleaning Reminders (Time remaining)
     * Device Status & Errors
 
+### AirSense ECO (AS100) and PRO (AS150)
+
+View your room's air quality in Home Assistant:
+
+* **ECO (AS100):** Temperature, humidity and VOC concentration (ppb).
+* **PRO (AS150):** All ECO measurements, plus CO₂, formaldehyde, fine dust (PM1.0, PM2.5 and PM10) and particle counts.
+* **LED strip:** Switch it on or off and adjust its brightness on supported devices. The AirSense keeps its familiar air-quality colors.
+
 ## Prerequisites
 
 1.  **Device Setup:** Your Venta device must be successfully set up using the appropriate Venta mobile app (potentially the older "Venta Control" app for non-Tuya devices) and connected to your local Wi-Fi network.

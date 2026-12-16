@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiohttp import web
 
+from custom_components.venta.airsense_device import AirSenseDevice
 from custom_components.venta.venta import (
     API_DEFINITIONS,
     VentaApiDefinition,
@@ -60,6 +61,7 @@ class MockVentaHttpServer:
         app.router.add_post("/datastructure", self._handle_v2)
         app.router.add_post("/api/telemetry", self._handle_v3)
         app.router.add_get("/sensordata.json", self._handle_v3)
+        app.router.add_get("/settings.json", self._handle_settings)
         self._runner = web.AppRunner(app)
         await self._runner.setup()
         await web.TCPSite(self._runner, HOST, 0).start()
@@ -98,6 +100,11 @@ class MockVentaHttpServer:
         if self.v3_mode == "html":
             return web.Response(text="<html>Not found</html>", content_type="text/html")
         return web.json_response(_payload(500, body.get("Action")))
+
+    async def _handle_settings(self, request: web.Request) -> web.Response:
+        """Return a successful capability response without LED support."""
+        await self._record(request)
+        return web.json_response({"Settings": {}})
 
 
 class MockVentaTcpServer:
@@ -295,7 +302,9 @@ async def test_device_v3_sensordata_has_no_action(
 ) -> None:
     """Test the read-only V3 sensordata definition."""
     definition = next(d for d in API_DEFINITIONS if d.status.url == "sensordata.json")
-    device = _device()
+    device = AirSenseDevice(
+        host=HOST, update_interval=timedelta(seconds=10), api_definition_id=None
+    )
     device._set_api_definition(
         VentaApiDefinition(
             definition.version, definition.status, definition.action, http_server.port
@@ -305,7 +314,14 @@ async def test_device_v3_sensordata_has_no_action(
     await device.init()
 
     assert device.mac == MAC
-    assert http_server.requests[-1]["method"] == "GET"
+    assert [(r["method"], r["path"]) for r in http_server.requests] == [
+        ("GET", "/sensordata.json")
+    ]
+    await device.status()
+    assert [(r["method"], r["path"]) for r in http_server.requests[1:]] == [
+        ("GET", "/sensordata.json"),
+        ("GET", "/settings.json"),
+    ]
     with pytest.raises(ValueError, match="not supported"):
         await device.action({"Action": {"Power": True}}, MagicMock())
 

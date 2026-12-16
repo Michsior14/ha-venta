@@ -45,10 +45,11 @@ class TestConfigVersion:
         assert ConfigVersion.V2 == 2
         assert ConfigVersion.V3 == 3
         assert ConfigVersion.V4 == 4
+        assert ConfigVersion.V5 == 5
 
     def test_max_version(self) -> None:
-        """Test that max version is V4."""
-        assert max(ConfigVersion) == ConfigVersion.V4
+        """Test that max version is V5."""
+        assert max(ConfigVersion) == ConfigVersion.V5
 
 
 class TestConfigFlow:

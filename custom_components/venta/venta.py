@@ -122,6 +122,7 @@ class VentaData:
     info: dict[str, str | int | bool] = field(default_factory=dict)
     measure: dict[str, str | int | bool] = field(default_factory=dict)
     is_empty: bool = field(default=False)
+    settings: dict[str, str] = field(default_factory=dict)
 
 
 class VentaDevice:
@@ -333,5 +334,6 @@ class VentaDataUpdateCoordinator(DataUpdateCoordinator[VentaData]):
             manufacturer="Venta",
             name=f"Venta {model}",
             model=model,
-            sw_version=self.data.info.get("SWMain"),
+            sw_version=self.data.info.get("SWMain")
+            or self.data.info.get("FirmwareVersion"),
         )

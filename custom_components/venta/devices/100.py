@@ -6,24 +6,23 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
     ATTR_TEMPERATURE,
     PERCENTAGE,
+    UnitOfRatio,
     UnitOfTemperature,
 )
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from custom_components.venta.utils import skip_zeros
-
+from ..airsense import async_setup_airsense_light
 from ..const import (
     ATTR_HUMIDITY,
     ATTR_TOLUENE,
     ATTR_VOC,
 )
+from ..utils import skip_zeros
 from ..venta import VentaDataUpdateCoordinator
 from ..venta_entity import (
     VentaSensor,
     VentaSensorEntityDescription,
 )
-
-# TODO:  Check how SensorStatus works e.g. "0000001F"
 
 
 async def async_setup_humidifier(
@@ -68,18 +67,23 @@ async def async_setup_sensor(
             translation_key=ATTR_VOC,
             device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
             state_class=SensorStateClass.MEASUREMENT,
+            native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
             value_func=lambda coordinator: skip_zeros(
-                coordinator.data.measure.get("Voc"),
+                coordinator.data.measure.get("Voc")
             ),
         ),
-        VentaSensorEntityDescription(
-            key=ATTR_TOLUENE,
-            translation_key=ATTR_TOLUENE,
-            device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
-            state_class=SensorStateClass.MEASUREMENT,
-            value_func=lambda coordinator: coordinator.data.measure.get("Toluene"),
-        ),
     ]
+    if "Toluene" in coordinator.data.measure:
+        descriptions.append(
+            VentaSensorEntityDescription(
+                key=ATTR_TOLUENE,
+                translation_key=ATTR_TOLUENE,
+                device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
+                native_unit_of_measurement=UnitOfRatio.PARTS_PER_BILLION,
+                state_class=SensorStateClass.MEASUREMENT,
+                value_func=lambda coordinator: coordinator.data.measure.get("Toluene"),
+            )
+        )
     async_add_entities(
         [VentaSensor(coordinator, description) for description in descriptions]
     )
@@ -95,8 +99,8 @@ async def async_setup_switch(
 async def async_setup_light(
     coordinator: VentaDataUpdateCoordinator, async_add_entities: AddEntitiesCallback
 ) -> None:
-    """Set up lights for Venta AS100."""
-    pass
+    """Set up LED brightness when the AS100 firmware exposes it."""
+    await async_setup_airsense_light(coordinator, async_add_entities)
 
 
 async def async_setup_select(
