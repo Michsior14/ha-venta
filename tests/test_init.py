@@ -359,15 +359,17 @@ class TestAsyncUpdateOptions:
         hass.config_entries.async_reload.assert_called_once_with("test_entry")
 
 
+@pytest.mark.parametrize("key", ["voc", "toluene"])
 @pytest.mark.parametrize(
     ("unit", "options", "expected"),
     [
         (None, {"sensor.private": {"suggested_unit_of_measurement": None}}, True),
+        (None, {}, True),
         (None, {"sensor": {"unit_of_measurement": "ppm"}}, False),
         ("ppb", {}, False),
     ],
 )
-async def test_voc_config_migration_preserves_user_choice(unit, options, expected):
+async def test_voc_config_migration_preserves_user_choice(key, unit, options, expected):
     """Migrate old VOC defaults once, preserving explicit user units."""
     hass = _hass_updating_entries()
     entry = _config_entry(
@@ -376,8 +378,8 @@ async def test_voc_config_migration_preserves_user_choice(unit, options, expecte
     registry = MagicMock()
     voc = MagicMock(
         domain="sensor",
-        unique_id="AA-voc",
-        entity_id="sensor.airsense_voc",
+        unique_id=f"AA-{key}",
+        entity_id=f"sensor.airsense_{key}",
         unit_of_measurement=unit,
         options=options,
     )
@@ -394,7 +396,7 @@ async def test_voc_config_migration_preserves_user_choice(unit, options, expecte
         assert registry.async_update_entity_options.called is expected
         if expected:
             registry.async_update_entity_options.assert_called_once_with(
-                "sensor.airsense_voc",
+                f"sensor.airsense_{key}",
                 "sensor.private",
                 {"suggested_unit_of_measurement": "ppb"},
             )

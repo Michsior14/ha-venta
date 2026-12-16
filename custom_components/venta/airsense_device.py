@@ -164,7 +164,8 @@ class AirSenseDevice(VentaDevice):
         """Return the settings the device reports, if they match the request."""
         reported = response.get("Settings") if isinstance(response, dict) else None
         if not isinstance(reported, dict) or any(
-            reported.get(key) != value for key, value in requested.items()
+            key not in reported or str(reported[key]) != str(value)
+            for key, value in requested.items()
         ):
             raise ValueError(error)
         return reported

@@ -144,7 +144,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
                 if (
                     entity.domain != "sensor"
-                    or not entity.unique_id.endswith("-voc")
+                    or not entity.unique_id.endswith(("-voc", "-toluene"))
                     or entity.unit_of_measurement is not None
                     or "unit_of_measurement" in entity.options.get("sensor", {})
                 ):

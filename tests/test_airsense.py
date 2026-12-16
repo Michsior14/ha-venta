@@ -641,3 +641,25 @@ async def test_newer_observed_brightness_is_not_overwritten_by_a_finishing_comma
     air.api.device.set_settings.side_effect = refresh_observes_30
     await light.async_turn_on(brightness=204)
     assert light.extra_restore_state_data.as_dict() == {"last_brightness": 30}
+
+
+async def test_numeric_values_in_a_write_reply_are_accepted(writable_air):
+    """Some firmware may report numbers instead of strings."""
+    coordinator, physical = writable_air
+    device = coordinator.api.device
+    send = device._strategy.send_action.side_effect
+
+    async def numeric(method, url, payload):
+        reply = await send(method, url, payload)
+        return {
+            "Settings": {
+                k: int(v) if v.isdigit() else v for k, v in reply["Settings"].items()
+            }
+        }
+
+    device._strategy.send_action.side_effect = numeric
+    light = AirSenseLight(coordinator)
+    await light.async_turn_off()
+    assert not light.is_on
+    await light.async_turn_on(brightness=128)
+    assert light.is_on and light.brightness == 128
