@@ -84,22 +84,22 @@
         "name": "Waarschuwingen"
       },
       "particles_0_3": {
-        "name": "Aantal deeltjes (0,3u)"
+        "name": "Aantal deeltjes (0,3 µm)"
       },
       "particles_0_5": {
-        "name": "Aantal deeltjes (0,5u)"
+        "name": "Aantal deeltjes (0,5 µm)"
       },
       "particles_1_0": {
-        "name": "Aantal deeltjes (1,0u)"
+        "name": "Aantal deeltjes (1,0 µm)"
       },
       "particles_2_5": {
-        "name": "Aantal deeltjes (2,5u)"
+        "name": "Aantal deeltjes (2,5 µm)"
       },
       "particles_5_0": {
-        "name": "Deeltjestelling (5u)"
+        "name": "Deeltjestelling (5,0 µm)"
       },
       "particles_10": {
-        "name": "Deeltjestelling (10u)"
+        "name": "Deeltjestelling (10 µm)"
       },
       "pm_1_0": {
         "name": "PM1.0"
@@ -114,7 +114,7 @@
         "name": "CO2"
       },
       "voc": {
-        "name": "VOC's"
+        "name": "VOC"
       },
       "hcho": {
         "name": "Formaldehyde"

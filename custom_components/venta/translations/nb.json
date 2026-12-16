@@ -84,22 +84,22 @@
         "name": "Advarsler"
       },
       "particles_0_3": {
-        "name": "Antall partikler (0,3u)"
+        "name": "Antall partikler (0,3 µm)"
       },
       "particles_0_5": {
-        "name": "Antall partikler (0,5u)"
+        "name": "Antall partikler (0,5 µm)"
       },
       "particles_1_0": {
-        "name": "Antall partikler (1,0u)"
+        "name": "Antall partikler (1,0 µm)"
       },
       "particles_2_5": {
-        "name": "Antall partikler (2,5u)"
+        "name": "Antall partikler (2,5 µm)"
       },
       "particles_5_0": {
-        "name": "Antall partikler (5u)"
+        "name": "Antall partikler (5,0 µm)"
       },
       "particles_10": {
-        "name": "Antall partikler (10u)"
+        "name": "Antall partikler (10 µm)"
       },
       "pm_1_0": {
         "name": "PM1.0"

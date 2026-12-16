@@ -84,22 +84,22 @@
         "name": "Varovania"
       },
       "particles_0_3": {
-        "name": "Počet častíc (0,3u)"
+        "name": "Počet častíc (0,3 µm)"
       },
       "particles_0_5": {
-        "name": "Počet častíc (0,5u)"
+        "name": "Počet častíc (0,5 µm)"
       },
       "particles_1_0": {
-        "name": "Počet častíc (1,0u)"
+        "name": "Počet častíc (1,0 µm)"
       },
       "particles_2_5": {
-        "name": "Počet častíc (2,5u)"
+        "name": "Počet častíc (2,5 µm)"
       },
       "particles_5_0": {
-        "name": "Počet častíc (5u)"
+        "name": "Počet častíc (5,0 µm)"
       },
       "particles_10": {
-        "name": "Počet častíc (10u)"
+        "name": "Počet častíc (10 µm)"
       },
       "pm_1_0": {
         "name": "PM1.0"

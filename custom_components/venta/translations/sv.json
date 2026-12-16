@@ -84,22 +84,22 @@
         "name": "Varningar"
       },
       "particles_0_3": {
-        "name": "Antal partiklar (0,3u)"
+        "name": "Antal partiklar (0,3 µm)"
       },
       "particles_0_5": {
-        "name": "Antal partiklar (0,5u)"
+        "name": "Antal partiklar (0,5 µm)"
       },
       "particles_1_0": {
-        "name": "Antal partiklar (1,0u)"
+        "name": "Antal partiklar (1,0 µm)"
       },
       "particles_2_5": {
-        "name": "Antal partiklar (2,5u)"
+        "name": "Antal partiklar (2,5 µm)"
       },
       "particles_5_0": {
-        "name": "Antal partiklar (5u)"
+        "name": "Antal partiklar (5,0 µm)"
       },
       "particles_10": {
-        "name": "Antal partiklar (10u)"
+        "name": "Antal partiklar (10 µm)"
       },
       "pm_1_0": {
         "name": "PM1.0"

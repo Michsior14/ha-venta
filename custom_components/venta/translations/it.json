@@ -84,22 +84,22 @@
         "name": "Avvertenze"
       },
       "particles_0_3": {
-        "name": "Conteggio delle particelle (0,3u)"
+        "name": "Conteggio delle particelle (0,3 µm)"
       },
       "particles_0_5": {
-        "name": "Conteggio delle particelle (0,5u)"
+        "name": "Conteggio delle particelle (0,5 µm)"
       },
       "particles_1_0": {
-        "name": "Conteggio delle particelle (1.0u)"
+        "name": "Conteggio delle particelle (1,0 µm)"
       },
       "particles_2_5": {
-        "name": "Conteggio delle particelle (2,5u)"
+        "name": "Conteggio delle particelle (2,5 µm)"
       },
       "particles_5_0": {
-        "name": "Conteggio delle particelle (5u)"
+        "name": "Conteggio delle particelle (5,0 µm)"
       },
       "particles_10": {
-        "name": "Conteggio delle particelle (10u)"
+        "name": "Conteggio delle particelle (10 µm)"
       },
       "pm_1_0": {
         "name": "PM1.0"
